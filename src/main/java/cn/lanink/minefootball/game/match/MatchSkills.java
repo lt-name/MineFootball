@@ -1,5 +1,6 @@
 package cn.lanink.minefootball.game.match;
 import cn.lanink.minefootball.game.ball.BallMode;
+import cn.lanink.minefootball.lang.I18n;
 
 import cn.lanink.minefootball.entity.FootballEntity;
 import cn.nukkit.Player;
@@ -64,11 +65,11 @@ final class MatchSkills {
             return false;
         }
         if (!this.match.canUseSkills()) {
-            player.sendActionBar("§c只有比赛进行中且非开球等待时才能使用技能");
+            player.sendActionBar(I18n.tr(player, "minefootball.skill.action.useOnlyInMatch"));
             return true;
         }
         if (skill.usesBall()) {
-            player.sendActionBar(skill.getDisplayName() + " §e手持后碰到足球自动触发，无需右键");
+            player.sendActionBar(I18n.tr(player, "minefootball.skill.action.ballAuto", skill));
             return true;
         }
         PlayerSkillState state = this.states.get(player.getUniqueId());
@@ -77,7 +78,7 @@ final class MatchSkills {
         }
         int cooldown = state.cooldowns.getOrDefault(skill, 0);
         if (cooldown > 0) {
-            player.sendActionBar(skill.getDisplayName() + " §c冷却中：" + seconds(cooldown) + " 秒");
+            player.sendActionBar(I18n.tr(player, "minefootball.skill.action.cooldown", skill, seconds(cooldown)));
             return true;
         }
         boolean activated = skill == SkillType.SPRINT
@@ -85,7 +86,7 @@ final class MatchSkills {
                 : this.activateTackle(player);
         if (activated) {
             state.cooldowns.put(skill, skill.getCooldownTicks());
-            player.sendActionBar(skill.getDisplayName() + " §a使用成功");
+            player.sendActionBar(I18n.tr(player, "minefootball.skill.action.used", skill));
         }
         return true;
     }
@@ -101,7 +102,7 @@ final class MatchSkills {
         }
         this.shoot(player, ball, skill == SkillType.LOB_SHOT);
         state.cooldowns.put(skill, skill.getCooldownTicks());
-        player.sendActionBar(skill.getDisplayName() + " §a触球射门！");
+        player.sendActionBar(I18n.tr(player, "minefootball.skill.action.shot", skill));
         return true;
     }
 
@@ -112,15 +113,17 @@ final class MatchSkills {
             return "";
         }
         if (skill == SkillType.SPRINT && state.speedTicks > 0) {
-            return "  §b疾跑 §a加速 " + String.format("%.1f", state.speedTicks / 20.0) + "s";
+            return I18n.tr(player, "minefootball.skill.status.sprint",
+                    String.format("%.1f", state.speedTicks / 20.0));
         }
         int cooldown = state.cooldowns.getOrDefault(skill, 0);
         if (cooldown <= 0 && skill.usesBall()) {
-            return "  " + skill.getDisplayName() + " §a触球触发";
+            return I18n.tr(player, "minefootball.skill.status.ball", skill);
         }
-        return "  " + skill.getDisplayName() + (cooldown > 0
-                ? " §f" + seconds(cooldown) + "s"
-                : " §a就绪");
+        if (cooldown > 0) {
+            return I18n.tr(player, "minefootball.skill.status.cooldown", skill, seconds(cooldown));
+        }
+        return I18n.tr(player, "minefootball.skill.status.ready", skill);
     }
 
     private boolean activateSprint(Player player, PlayerSkillState state) {
@@ -132,12 +135,12 @@ final class MatchSkills {
 
     private boolean activateTackle(Player player) {
         if (!player.isOnGround()) {
-            player.sendActionBar("§c落地后才能使用滑铲");
+            player.sendActionBar(I18n.tr(player, "minefootball.skill.action.tackleAir"));
             return false;
         }
         Vector3 direction = horizontalDirection(player);
         if (!player.setMotion(direction.multiply(TACKLE_IMPULSE))) {
-            player.sendActionBar("§c滑铲被其他插件取消");
+            player.sendActionBar(I18n.tr(player, "minefootball.skill.action.tackleCancelled"));
             return false;
         }
         return true;
@@ -160,7 +163,7 @@ final class MatchSkills {
             if (handMode && skill.usesBall()) {
                 continue;
             }
-            inventory.setItem(skill.ordinal(), skill.createItem());
+            inventory.setItem(skill.ordinal(), skill.createItem(I18n.lang(player)));
         }
         inventory.setHeldItemSlot(0);
     }

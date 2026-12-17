@@ -24,7 +24,7 @@ public class SkillTypeTest {
     public void skillItemsRetainTheirIdentityWhenCloned() {
         Set<SkillType> identified = new HashSet<>();
         for (SkillType skill : SkillType.values()) {
-            Item item = skill.createItem();
+            Item item = skill.buildItem(skill.name());
             assertEquals(skill, SkillType.fromItem(item));
             assertEquals(skill, SkillType.fromItem(item.clone()));
             assertEquals(Item.ItemLockMode.LOCK_IN_SLOT, item.getItemLockMode());

@@ -4,10 +4,12 @@ import cn.lanink.minefootball.game.arena.ArenaSetup;
 import cn.lanink.minefootball.game.ball.BallMode;
 import cn.lanink.minefootball.game.match.ArenaMatch;
 import cn.lanink.minefootball.game.match.MatchRules;
+import cn.lanink.minefootball.lang.I18n;
 
 import cn.lanink.minefootball.MineFootball;
 import cn.nukkit.Player;
 import cn.nukkit.entity.Entity;
+import cn.nukkit.lang.LangCode;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
 import cn.nukkit.math.AxisAlignedBB;
@@ -125,71 +127,75 @@ public final class GameManager {
         return new ArrayList<>(choices.values());
     }
 
-    public String arenaHint() {
+    public String arenaHint(LangCode lang) {
         if (this.matches.isEmpty()) {
-            return "尚未配置球场";
+            return I18n.tr(lang, "minefootball.arena.hint.empty");
         }
         List<String> names = new ArrayList<>();
         for (ArenaMatch match : this.matches.values()) {
             Arena arena = match.getArena();
-            names.add(arena.getName() + "(" + arena.getId() + ")");
+            names.add(I18n.tr(lang, "minefootball.arena.hint.item", arena.getName(), arena.getId()));
         }
-        return "可用球场：" + String.join("、", names);
+        return I18n.tr(lang, "minefootball.arena.hint",
+                String.join(I18n.tr(lang, "minefootball.list.separator"), names));
     }
 
-    public String arenasText() {
+    public String arenasText(LangCode lang) {
         if (this.matches.isEmpty()) {
-            return "§c尚未配置任何球场，请管理员使用 /football setup <球场ID> 创建";
+            return I18n.tr(lang, "minefootball.arena.none");
         }
-        StringBuilder builder = new StringBuilder("§e===== 球场列表 =====");
+        StringBuilder builder = new StringBuilder(I18n.tr(lang, "minefootball.arena.list.title"));
         for (ArenaMatch match : this.matches.values()) {
             Arena arena = match.getArena();
+            String status = I18n.tr(lang, match.isRunning()
+                    ? "minefootball.arena.status.running" : "minefootball.arena.status.idle");
             builder.append('\n')
-                    .append("§f").append(arena.getName())
-                    .append(" §7(").append(arena.getId()).append(") §f- 世界 ")
-                    .append(arena.getWorldName())
-                    .append(" - ").append(match.isRunning() ? "§a进行中" : "§7未开始")
-                    .append(" §f- ").append(arena.getMode().getDisplayName())
-                    .append(" §f- 队伍人数 ").append(match.memberCount());
+                    .append(I18n.tr(lang, "minefootball.arena.list.entry",
+                            arena.getName(), arena.getId(), arena.getWorldName(),
+                            status, arena.getMode(), match.memberCount()));
         }
         return builder.toString();
     }
 
+    private String arenaNotFound(LangCode lang, String key) {
+        return I18n.tr(lang, "minefootball.arena.error.notFound", key, this.arenaHint(lang));
+    }
+
     public String startOrCancelSetup(Player player, String arenaKey) {
+        LangCode lang = I18n.lang(player);
         if (this.setup != null) {
             if (!this.setup.isOwner(player)) {
-                return "§c" + this.setup.ownerName() + " 正在编辑球场，请等待其完成或取消";
+                return I18n.tr(lang, "minefootball.setup.busy", this.setup.ownerName());
             }
-            this.setup.cancel("§e已取消球场设置");
+            this.setup.cancel("minefootball.setup.cancelled");
             return null;
         }
         if (this.matchOf(player) != null) {
-            return "§c请先使用 /football leave 离开当前队伍再编辑球场";
+            return I18n.tr(lang, "minefootball.setup.error.inTeam");
         }
         ArenaMatch match = this.match(arenaKey);
         String arenaId = match != null ? match.getArena().getId() : arenaKey;
         if (!isValidArenaId(arenaId)) {
-            return "§c球场 ID 只能包含字母、数字、下划线和连字符";
+            return I18n.tr(lang, "minefootball.arena.error.invalidId");
         }
         if (match != null && match.isRunning()) {
-            return "§c球场 " + match.getArena().getName() + " 比赛进行中，无法编辑球场";
+            return I18n.tr(lang, "minefootball.setup.error.running", match.getArena().getName());
         }
         if (match != null && match.memberCount() > 0) {
-            return "§c球场 " + match.getArena().getName()
-                    + " 内还有玩家或机器人，请先清空队伍再编辑球场";
+            return I18n.tr(lang, "minefootball.setup.error.occupied", match.getArena().getName());
         }
         Arena existingArena = null;
         if (match != null) {
             existingArena = match.getArena();
             Level level = this.plugin.getServer().getLevelByName(existingArena.getWorldName());
             if (level == null) {
-                return "§c找不到球场世界：" + existingArena.getWorldName() + "，无法进入编辑模式";
+                return I18n.tr(lang, "minefootball.setup.error.worldMissing", existingArena.getWorldName());
             }
             Vector3 center = existingArena.ballSpawnPoint();
             Location target = new Location(center.x, center.y, center.z,
                     player.getYaw(), player.getPitch(), level);
             if (!player.teleport(target)) {
-                return "§c传送到球场 " + existingArena.getName() + " 失败，未进入编辑模式";
+                return I18n.tr(lang, "minefootball.setup.error.teleport", existingArena.getName());
             }
         }
         this.setup = new ArenaSetup(this, this.plugin, player, arenaId, match);
@@ -197,16 +203,17 @@ public final class GameManager {
     }
 
     public String setCenter(Player player, String arenaKey) {
+        LangCode lang = I18n.lang(player);
         if (this.setup != null) {
-            return "§c管理员正在编辑球场，无法修改球场中心";
+            return I18n.tr(lang, "minefootball.setup.error.editingCenter");
         }
         ArenaMatch match = this.match(arenaKey);
         String arenaId = match != null ? match.getArena().getId() : arenaKey;
         if (!isValidArenaId(arenaId)) {
-            return "§c球场 ID 只能包含字母、数字、下划线和连字符";
+            return I18n.tr(lang, "minefootball.arena.error.invalidId");
         }
         if (match != null && match.isRunning()) {
-            return "§c球场 " + match.getArena().getName() + " 比赛进行中，无法修改球场中心";
+            return I18n.tr(lang, "minefootball.arena.setCenter.running", match.getArena().getName());
         }
         Config config = this.plugin.getConfig();
         String base = "arenas." + arenaId;
@@ -225,16 +232,16 @@ public final class GameManager {
         return null;
     }
 
-    public String setMode(String arenaKey, BallMode mode) {
+    public String setMode(LangCode lang, String arenaKey, BallMode mode) {
         if (this.setup != null) {
-            return "§c管理员正在编辑球场，无法修改玩法模式";
+            return I18n.tr(lang, "minefootball.setup.error.editingMode");
         }
         ArenaMatch match = this.match(arenaKey);
         if (match == null) {
-            return "§c找不到球场：" + arenaKey + "（" + this.arenaHint() + "）";
+            return this.arenaNotFound(lang, arenaKey);
         }
         if (match.isRunning()) {
-            return "§c球场 " + match.getArena().getName() + " 比赛进行中，无法修改玩法模式";
+            return I18n.tr(lang, "minefootball.arena.setMode.running", match.getArena().getName());
         }
         Config config = this.plugin.getConfig();
         config.set("arenas." + match.getArena().getId() + ".mode", mode.getConfigName());
@@ -243,43 +250,44 @@ public final class GameManager {
         return null;
     }
 
-    public String reload() {
+    public String reload(LangCode lang) {
         if (this.matches.values().stream().anyMatch(ArenaMatch::isRunning)) {
-            return "§c有球场比赛进行中，无法重载配置";
+            return I18n.tr(lang, "minefootball.reload.error.running");
         }
         if (this.setup != null) {
-            return "§c管理员正在编辑球场，无法重载配置";
+            return I18n.tr(lang, "minefootball.setup.error.editingReload");
         }
         this.loadConfig();
         return null;
     }
 
     public String join(Player player, String arenaKey, Team team) {
+        LangCode lang = I18n.lang(player);
         if (this.setup != null) {
-            return "§c管理员正在编辑球场，请等待设置完成或取消";
+            return I18n.tr(lang, "minefootball.setup.error.wait");
         }
         ArenaMatch target;
         if (arenaKey == null) {
             target = this.randomJoinableArena();
             if (target == null) {
-                return this.matches.isEmpty() ? "§c尚未配置球场"
-                        : "§c当前没有可加入的球场（已满员或正在比赛）";
+                return I18n.tr(lang, this.matches.isEmpty()
+                        ? "minefootball.join.error.noArena" : "minefootball.join.error.noJoinable");
             }
         } else {
             target = this.match(arenaKey);
             if (target == null) {
-                return "§c找不到球场：" + arenaKey + "（" + this.arenaHint() + "）";
+                return this.arenaNotFound(lang, arenaKey);
             }
         }
         ArenaMatch current = this.matchOf(player);
         if (current != null && current != target) {
-            return "§c你已在球场 " + current.getArena().getName() + " 的"
-                    + current.teamOf(player).coloredName() + "§c，请先使用 /football leave 退出";
+            return I18n.tr(lang, "minefootball.join.error.otherArena",
+                    current.getArena().getName(), current.teamOf(player));
         }
         if (team == null) {
             team = target.randomOpenTeam();
             if (team == null) {
-                return "§c该球场两队都已满员，无法加入";
+                return I18n.tr(lang, "minefootball.join.error.full");
             }
         }
         return target.join(player, team);
@@ -301,7 +309,7 @@ public final class GameManager {
     public String leave(Player player) {
         ArenaMatch match = this.matchOf(player);
         if (match == null) {
-            return "§c你不在任何球场的队伍中";
+            return I18n.tr(player, "minefootball.leave.error.notInArenaTeam");
         }
         return match.leave(player);
     }

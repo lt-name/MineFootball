@@ -1,38 +1,41 @@
 package cn.lanink.minefootball.game;
 
+import cn.lanink.minefootball.lang.I18n;
+import cn.lanink.minefootball.lang.Localizable;
+import cn.nukkit.lang.LangCode;
+
 import java.util.Locale;
 
-public enum Team {
-    RED("红队", "§c", 1),
-    BLUE("蓝队", "§b", -1);
+public enum Team implements Localizable {
+    RED("§c", 1),
+    BLUE("§b", -1);
 
-    private final String displayName;
     private final String color;
     private final int attackSign;
 
-    Team(String displayName, String color, int attackSign) {
-        this.displayName = displayName;
+    Team(String color, int attackSign) {
         this.color = color;
         this.attackSign = attackSign;
     }
 
-    public String getDisplayName() {
-        return displayName;
+    @Override
+    public String displayName(LangCode lang) {
+        return this.coloredName(lang);
     }
 
-    public String coloredName() {
-        return color + displayName + "§r";
+    public String coloredName(LangCode lang) {
+        return this.color + I18n.tr(lang, "minefootball.team." + this.name().toLowerCase(Locale.ROOT)) + "§r";
     }
 
     public String getColorCode() {
-        return color;
+        return this.color;
     }
 
     /**
      * +1 表示沿球场长轴正方向进攻，-1 表示沿长轴负方向进攻。
      */
     public int getAttackSign() {
-        return attackSign;
+        return this.attackSign;
     }
 
     public static Team parse(String input) {

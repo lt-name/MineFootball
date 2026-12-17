@@ -5,6 +5,7 @@ import cn.nukkit.Player;
 import cn.nukkit.PlayerFood;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
+import cn.nukkit.lang.LangCode;
 import cn.nukkit.math.AxisAlignedBB;
 import cn.nukkit.math.Vector3;
 
@@ -76,7 +77,7 @@ public final class HumanParticipant implements MatchParticipant {
     }
 
     @Override
-    public String rosterLabel() {
+    public String rosterLabel(LangCode lang) {
         return this.player.getName();
     }
 }

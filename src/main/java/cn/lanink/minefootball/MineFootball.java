@@ -5,6 +5,7 @@ import cn.lanink.minefootball.entity.FootballEntity;
 import cn.lanink.minefootball.entity.GoalEntity;
 import cn.lanink.minefootball.game.GameManager;
 import cn.lanink.minefootball.game.PlayerStateStore;
+import cn.lanink.minefootball.lang.I18n;
 import cn.lanink.minefootball.listener.ArenaProtectionListener;
 import cn.lanink.minefootball.listener.MatchListener;
 import cn.lanink.minefootball.listener.SetupListener;
@@ -13,6 +14,7 @@ import cn.nukkit.command.PluginIdentifiableCommand;
 import cn.nukkit.entity.custom.EntityManager;
 import cn.nukkit.entity.data.property.EntityProperty;
 import cn.nukkit.entity.data.property.FloatEntityProperty;
+import cn.nukkit.permission.Permission;
 import cn.nukkit.plugin.PluginBase;
 
 public final class MineFootball extends PluginBase {
@@ -25,6 +27,7 @@ public final class MineFootball extends PluginBase {
 
     @Override
     public void onLoad() {
+        I18n.register(this);
         EntityProperty.register(FootballEntity.DEF.getIdentifier(),
                 new FloatEntityProperty(FootballEntity.PROPERTY_ROLL_ANGLE,
                         0.0f, 180.0f, -180.0f));
@@ -65,14 +68,23 @@ public final class MineFootball extends PluginBase {
 
         PluginIdentifiableCommand command = this.getCommand("football");
         if (command instanceof PluginCommand<?> pluginCommand) {
+            pluginCommand.setDescription(I18n.server("minefootball.command.description"));
             FootballCommand executor = new FootballCommand(this.gameManager);
             pluginCommand.setExecutor(executor);
             executor.applyCommandParameters(pluginCommand);
             this.gameManager.setArenasChangedListener(executor::updateArenaEnums);
         }
+        Permission commandPermission = this.getServer().getPluginManager().getPermission("minefootball.command");
+        if (commandPermission != null) {
+            commandPermission.setDescription(I18n.server("minefootball.permission.command"));
+        }
+        Permission adminPermission = this.getServer().getPluginManager().getPermission("minefootball.admin");
+        if (adminPermission != null) {
+            adminPermission.setDescription(I18n.server("minefootball.permission.admin"));
+        }
         this.getServer().getScheduler().scheduleRepeatingTask(this, this.gameManager::tick, 1);
 
-        this.getLogger().info("MineFootball enabled");
+        this.getLogger().info(I18n.server("minefootball.log.enabled"));
     }
 
     @Override

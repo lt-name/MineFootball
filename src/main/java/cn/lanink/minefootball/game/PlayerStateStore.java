@@ -1,6 +1,7 @@
 package cn.lanink.minefootball.game;
 
 import cn.lanink.minefootball.MineFootball;
+import cn.lanink.minefootball.lang.I18n;
 import cn.nukkit.Player;
 import cn.nukkit.item.Item;
 import cn.nukkit.level.Level;
@@ -73,7 +74,7 @@ public final class PlayerStateStore {
         }
         Config config = new Config(file, Config.JSON);
         if (!config.exists("inventory")) {
-            this.plugin.getLogger().warning("玩家存档损坏，保留文件待检查：" + file.getName());
+            this.plugin.getLogger().warning(I18n.server("minefootball.log.corruptState", file.getName()));
             return false;
         }
         Map<Integer, Item> inventory = this.deserialize(config.get("inventory"));
@@ -98,7 +99,7 @@ public final class PlayerStateStore {
             this.teleportBack(player, config);
         }
         if (deleteFile && !file.delete()) {
-            this.plugin.getLogger().warning("无法删除玩家存档：" + file);
+            this.plugin.getLogger().warning(I18n.server("minefootball.log.deleteFailed", file));
         }
         return true;
     }
@@ -181,7 +182,7 @@ public final class PlayerStateStore {
             try {
                 result.put(Integer.parseInt(String.valueOf(entry.getKey())), itemFromData(data));
             } catch (RuntimeException e) {
-                this.plugin.getLogger().warning("跳过无法读取的背包物品：" + entry.getKey());
+                this.plugin.getLogger().warning(I18n.server("minefootball.log.skipItem", entry.getKey()));
             }
         }
         return result;
@@ -190,7 +191,7 @@ public final class PlayerStateStore {
     private static Item itemFromData(List<?> data) {
         Item item = Item.fromString(String.valueOf(data.get(0)));
         if (item.isNull() || item.getId() == Item.AIR) {
-            throw new IllegalArgumentException("未知物品：" + data.get(0));
+            throw new IllegalArgumentException(I18n.server("minefootball.log.unknownItem", data.get(0)));
         }
         item.setCount(Integer.parseInt(String.valueOf(data.get(1))));
         String tag = String.valueOf(data.get(2));

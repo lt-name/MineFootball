@@ -1,6 +1,7 @@
 package cn.lanink.minefootball.game.match;
 import cn.lanink.minefootball.game.Team;
 import cn.lanink.minefootball.game.arena.Arena;
+import cn.lanink.minefootball.lang.I18n;
 
 import cn.lanink.minefootball.ai.BotAI;
 import cn.lanink.minefootball.ai.BotDifficulty;
@@ -8,6 +9,7 @@ import cn.lanink.minefootball.entity.BotEntity;
 import cn.nukkit.entity.Entity;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
+import cn.nukkit.lang.LangCode;
 import cn.nukkit.level.format.FullChunk;
 import cn.nukkit.math.AxisAlignedBB;
 import cn.nukkit.math.Vector3;
@@ -126,7 +128,7 @@ public final class BotParticipant implements MatchParticipant {
     }
 
     @Override
-    public String rosterLabel() {
-        return this.name + "§7[AI·" + this.difficulty.getDisplayName() + "§7]";
+    public String rosterLabel(LangCode lang) {
+        return I18n.tr(lang, "minefootball.match.roster.bot", this.name, this.difficulty);
     }
 }

@@ -3,6 +3,8 @@ import cn.lanink.minefootball.game.GameManager;
 import cn.lanink.minefootball.game.Team;
 import cn.lanink.minefootball.game.ball.BallMode;
 import cn.lanink.minefootball.game.match.ArenaMatch;
+import cn.lanink.minefootball.lang.I18n;
+import cn.lanink.minefootball.lang.Localizable;
 
 import cn.lanink.minefootball.MineFootball;
 import cn.lanink.minefootball.entity.GoalEntity;
@@ -15,6 +17,7 @@ import cn.nukkit.event.block.BlockPlaceEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
 import cn.nukkit.item.Item;
 import cn.nukkit.item.ItemID;
+import cn.nukkit.lang.LangCode;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.format.FullChunk;
 import cn.nukkit.math.Vector3;
@@ -55,19 +58,19 @@ public final class ArenaSetup {
     private static final double GOAL_SIZE_STEP = 1.0;
     private static final double MAX_GOAL_HEIGHT = 8.0;
 
-    private enum Stage {
-        BOUNDS("球场范围", 4),
-        RED_GOAL("红队进攻球门", 1),
-        BLUE_GOAL("蓝队进攻球门", 1),
-        GOAL_SIZE("球门尺寸", 0),
-        RED_SPAWNS("红队出生点", 14),
-        BLUE_SPAWNS("蓝队出生点", 11);
+    private enum Stage implements Localizable {
+        BOUNDS("bounds", 4),
+        RED_GOAL("red_goal", 1),
+        BLUE_GOAL("blue_goal", 1),
+        GOAL_SIZE("goal_size", 0),
+        RED_SPAWNS("red_spawns", 14),
+        BLUE_SPAWNS("blue_spawns", 11);
 
-        private final String title;
+        private final String key;
         private final int markerMeta;
 
-        Stage(String title, int markerMeta) {
-            this.title = title;
+        Stage(String key, int markerMeta) {
+            this.key = key;
             this.markerMeta = markerMeta;
         }
 
@@ -103,27 +106,25 @@ public final class ArenaSetup {
             return this.isGoalStage() ? 1 : ArenaMatch.MAX_TEAM_SIZE;
         }
 
-        String markerLabel() {
-            return switch (this) {
-                case BOUNDS -> "球场角点标记";
-                case RED_GOAL -> "红队进攻球门标记";
-                case BLUE_GOAL -> "蓝队进攻球门标记";
-                case GOAL_SIZE -> "球门尺寸";
-                case RED_SPAWNS -> "红队出生点标记";
-                case BLUE_SPAWNS -> "蓝队出生点标记";
-            };
+        @Override
+        public String displayName(LangCode lang) {
+            return I18n.tr(lang, "minefootball.setup.stage." + this.key + ".title");
         }
 
-        String hint(Bounds bounds) {
+        String markerLabel(LangCode lang) {
+            return I18n.tr(lang, "minefootball.setup.stage." + this.key + ".marker");
+        }
+
+        String hint(LangCode lang, Bounds bounds) {
             return switch (this) {
-                case BOUNDS -> "手持热栏中的『§e球场角点标记§f』，在球场对角位置放置 2 个（先放第一个，再放对角第二个，长边将作为球场长轴）";
-                case RED_GOAL -> "手持热栏中的『§e红队进攻球门标记§f』，放在球场"
-                        + goalSideHint(bounds, 1) + "，球进入此门后§c红队§f得分";
-                case BLUE_GOAL -> "手持热栏中的『§e蓝队进攻球门标记§f』，放在球场"
-                        + goalSideHint(bounds, -1) + "，球进入此门后§b蓝队§f得分";
-                case GOAL_SIZE -> "使用热栏中的『§c球门宽度 -1§f』『§a球门宽度 +1§f』『§6球门高度 -1§f』『§b球门高度 +1§f』调整尺寸（每次 1 格），场景中的球门预览会实时变化，完成后右键热栏中的『§a下一步§f』";
-                case RED_SPAWNS -> "手持热栏中的『§e红队出生点标记§f』，在球场内放置 1~5 个作为§c红队§f出生站位";
-                case BLUE_SPAWNS -> "手持热栏中的『§e蓝队出生点标记§f』，在球场内放置 1~5 个作为§b蓝队§f出生站位，完成后右键热栏中的『§a保存球场§f』";
+                case BOUNDS -> I18n.tr(lang, "minefootball.setup.hint.bounds");
+                case RED_GOAL -> I18n.tr(lang, "minefootball.setup.hint.red_goal",
+                        goalSideHint(lang, bounds, 1));
+                case BLUE_GOAL -> I18n.tr(lang, "minefootball.setup.hint.blue_goal",
+                        goalSideHint(lang, bounds, -1));
+                case GOAL_SIZE -> I18n.tr(lang, "minefootball.setup.hint.goal_size");
+                case RED_SPAWNS -> I18n.tr(lang, "minefootball.setup.hint.red_spawns");
+                case BLUE_SPAWNS -> I18n.tr(lang, "minefootball.setup.hint.blue_spawns");
             };
         }
     }
@@ -252,14 +253,15 @@ public final class ArenaSetup {
         player.getInventory().setHeldItemIndex(SLOT_MARKER);
         this.updateHud();
 
-        player.sendMessage(existingArena == null
-                ? "§e===== 足球球场可视化设置：" + this.arenaId + " ====="
-                : "§e===== 足球球场可视化编辑：" + existingArena.getName() + " =====");
-        player.sendMessage("§f手持热栏中对应功能的标记物品右键放置选点，左键破坏已放置的标记可移除。");
-        player.sendMessage("§f热栏中的『上一步』『下一步/保存球场』『取消设置』用于流程控制。");
-        player.sendMessage("§f标记方块仅在设置期间存在，保存或取消后会自动清理。");
+        LangCode lang = I18n.lang(player);
+        player.sendMessage(I18n.tr(lang, existingArena == null
+                ? "minefootball.setup.title.create" : "minefootball.setup.title.edit",
+                existingArena == null ? this.arenaId : existingArena.getName()));
+        player.sendMessage(I18n.tr(lang, "minefootball.setup.intro.markers"));
+        player.sendMessage(I18n.tr(lang, "minefootball.setup.intro.controls"));
+        player.sendMessage(I18n.tr(lang, "minefootball.setup.intro.cleanup"));
         if (existingArena != null) {
-            player.sendMessage("§a已传送到球场并载入现有配置，可直接修改已有标记；取消不会修改原配置。");
+            player.sendMessage(I18n.tr(lang, "minefootball.setup.intro.loaded"));
         }
         this.announceStage();
     }
@@ -343,7 +345,7 @@ public final class ArenaSetup {
             return;
         }
         if (!this.player.isOnline() || this.player.getLevel() != this.level) {
-            this.cancel("§c你已离开球场所在世界，已取消球场设置");
+            this.cancel("minefootball.setup.cancelled.leftWorld");
             return;
         }
         if (++this.hudTicks >= 10) {
@@ -383,7 +385,7 @@ public final class ArenaSetup {
             case NAV_PREV -> this.previousStage();
             case NAV_NEXT -> this.nextStage();
             case NAV_SAVE -> this.saveAndFinish();
-            case NAV_CANCEL -> this.cancel("§e已取消球场设置");
+            case NAV_CANCEL -> this.cancel("minefootball.setup.cancelled");
             case NAV_WIDTH_DECREASE -> this.adjustGoalSize(true, -GOAL_SIZE_STEP);
             case NAV_WIDTH_INCREASE -> this.adjustGoalSize(true, GOAL_SIZE_STEP);
             case NAV_HEIGHT_DECREASE -> this.adjustGoalSize(false, -GOAL_SIZE_STEP);
@@ -399,13 +401,14 @@ public final class ArenaSetup {
         }
         if (!this.stage.usesMarkers()) {
             event.setCancelled(true);
-            this.player.sendMessage("§c当前步骤请使用热栏物品调整球门尺寸");
+            this.player.sendMessage(this.tr("minefootball.setup.error.useSizeItems"));
             return;
         }
         Block block = event.getBlock();
         if (block.getId() != BlockID.CONCRETE || block.getDamage() != this.stage.markerMeta) {
             event.setCancelled(true);
-            this.player.sendMessage("§c请使用热栏中的 " + this.stage.markerLabel() + " 放置标记");
+            this.player.sendMessage(this.tr("minefootball.setup.error.useMarker",
+                    this.stage.markerLabel(this.lang())));
             return;
         }
         Point point = new Point(block.getFloorX(), block.getFloorY(), block.getFloorZ());
@@ -420,8 +423,8 @@ public final class ArenaSetup {
         Block replaced = event.getBlockReplace();
         this.replacedBlocks.put(point, replaced != null ? replaced
                 : this.level.getBlock(point.x(), point.y(), point.z()));
-        this.player.sendMessage("§a已记录" + this.stage.title + "标记 §7("
-                + this.stagePoints.get(this.stage).size() + "/" + this.stage.maxPoints() + ")");
+        this.player.sendMessage(this.tr("minefootball.setup.recorded",
+                this.stage, this.stagePoints.get(this.stage).size(), this.stage.maxPoints()));
         if (this.stage == Stage.BOUNDS || this.stage.isGoalStage()) {
             this.refreshGoalPreview();
         }
@@ -438,7 +441,7 @@ public final class ArenaSetup {
         Stage markerStage = this.markers.remove(point);
         if (markerStage == null) {
             event.setCancelled(true);
-            this.player.sendMessage("§c设置模式下只能破坏你放置的标记方块");
+            this.player.sendMessage(this.tr("minefootball.setup.error.breakOther"));
             return;
         }
         Block replacedBlock = this.replacedBlocks.remove(point);
@@ -450,8 +453,8 @@ public final class ArenaSetup {
             event.setDropExp(0);
         }
         this.stagePoints.get(markerStage).remove(point);
-        this.player.sendMessage("§e已移除" + markerStage.title + "标记 §7(剩余 "
-                + this.stagePoints.get(markerStage).size() + " 个)");
+        this.player.sendMessage(this.tr("minefootball.setup.removed",
+                markerStage, this.stagePoints.get(markerStage).size()));
         if (markerStage == Stage.BOUNDS || markerStage.isGoalStage()) {
             this.refreshGoalPreview();
         }
@@ -466,7 +469,7 @@ public final class ArenaSetup {
         }
     }
 
-    public void cancel(String message) {
+    public void cancel(String messageKey) {
         if (this.finished) {
             return;
         }
@@ -486,14 +489,14 @@ public final class ArenaSetup {
                 this.game.clearSetup();
             }
         }
-        if (message != null && this.player.isOnline()) {
-            this.player.sendMessage(message);
+        if (messageKey != null && this.player.isOnline()) {
+            this.player.sendMessage(this.tr(messageKey));
         }
     }
 
     private void previousStage() {
         if (this.stage.ordinal() == 0) {
-            this.player.sendMessage("§e已经是第一步");
+            this.player.sendMessage(this.tr("minefootball.setup.error.alreadyFirst"));
             return;
         }
         this.stage = Stage.values()[this.stage.ordinal() - 1];
@@ -529,7 +532,7 @@ public final class ArenaSetup {
         }
         Bounds bounds = this.currentBounds();
         if (bounds == null) {
-            this.player.sendMessage("§c球场范围无效，无法保存");
+            this.player.sendMessage(this.tr("minefootball.setup.error.boundsInvalid"));
             return;
         }
         Config config = this.plugin.getConfig();
@@ -571,15 +574,14 @@ public final class ArenaSetup {
             this.game.clearSetup();
         }
         this.game.loadConfig();
-        this.player.sendMessage("§a[足球] 球场 " + this.arenaId + " 设置已保存：世界 " + this.level.getName()
-                + "，长轴 " + (bounds.axisX() ? "X" : "Z") + "，范围 "
-                + bounds.longSide() + " × " + bounds.shortSide() + " 格");
+        this.player.sendMessage(this.tr("minefootball.setup.saved", this.arenaId, this.level.getName(),
+                bounds.axisX() ? "X" : "Z", bounds.longSide(), bounds.shortSide()));
     }
 
     private void updateHotbar() {
         if (this.stage.ordinal() > 0) {
             this.player.getInventory().setItem(SLOT_PREV,
-                    this.navItem(ItemID.BOOK, "§e上一步 §7(右键)", NAV_PREV));
+                    this.navItem(ItemID.BOOK, this.tr("minefootball.setup.item.prev"), NAV_PREV));
         } else {
             this.player.getInventory().setItem(SLOT_PREV, Item.get(0));
         }
@@ -587,7 +589,8 @@ public final class ArenaSetup {
         this.clearSizeItems();
         if (this.stage.usesMarkers()) {
             Item marker = Item.get(BlockID.CONCRETE, this.stage.markerMeta, 64);
-            marker.setCustomName("§e" + this.stage.markerLabel() + " §7(放置选点)");
+            marker.setCustomName(this.tr("minefootball.setup.item.marker",
+                    this.stage.markerLabel(this.lang())));
             this.player.getInventory().setItem(SLOT_MARKER, marker);
         } else {
             this.player.getInventory().setItem(SLOT_MARKER, Item.get(0));
@@ -595,12 +598,12 @@ public final class ArenaSetup {
         }
 
         this.player.getInventory().setItem(SLOT_CANCEL,
-                this.navItem(ItemID.STICK, "§c取消设置 §7(右键)", NAV_CANCEL));
+                this.navItem(ItemID.STICK, this.tr("minefootball.setup.item.cancel"), NAV_CANCEL));
 
         if (this.canAdvance()) {
             boolean last = this.stage == Stage.BLUE_SPAWNS;
             Item next = this.navItem(ItemID.EMERALD,
-                    last ? "§a保存球场 §7(右键)" : "§a下一步 §7(右键)",
+                    this.tr(last ? "minefootball.setup.item.save" : "minefootball.setup.item.next"),
                     last ? NAV_SAVE : NAV_NEXT);
             this.player.getInventory().setItem(SLOT_NEXT, next);
         } else {
@@ -621,16 +624,16 @@ public final class ArenaSetup {
         double height = this.effectiveGoalHeight();
         this.player.getInventory().setItem(SLOT_WIDTH_DECREASE,
                 this.navItem(Item.get(BlockID.WOOL, 14, 1),
-                        "§c球门宽度 -1 §7(当前 " + formatNumber(width) + ")", NAV_WIDTH_DECREASE));
+                        this.tr("minefootball.setup.item.widthDec", formatNumber(width)), NAV_WIDTH_DECREASE));
         this.player.getInventory().setItem(SLOT_WIDTH_INCREASE,
                 this.navItem(Item.get(BlockID.WOOL, 5, 1),
-                        "§a球门宽度 +1 §7(当前 " + formatNumber(width) + ")", NAV_WIDTH_INCREASE));
+                        this.tr("minefootball.setup.item.widthInc", formatNumber(width)), NAV_WIDTH_INCREASE));
         this.player.getInventory().setItem(SLOT_HEIGHT_DECREASE,
                 this.navItem(Item.get(BlockID.WOOL, 1, 1),
-                        "§6球门高度 -1 §7(当前 " + formatNumber(height) + ")", NAV_HEIGHT_DECREASE));
+                        this.tr("minefootball.setup.item.heightDec", formatNumber(height)), NAV_HEIGHT_DECREASE));
         this.player.getInventory().setItem(SLOT_HEIGHT_INCREASE,
                 this.navItem(Item.get(BlockID.WOOL, 3, 1),
-                        "§b球门高度 +1 §7(当前 " + formatNumber(height) + ")", NAV_HEIGHT_INCREASE));
+                        this.tr("minefootball.setup.item.heightInc", formatNumber(height)), NAV_HEIGHT_INCREASE));
     }
 
     private Item navItem(int id, String name, int action) {
@@ -651,35 +654,34 @@ public final class ArenaSetup {
         if (this.stage == Stage.GOAL_SIZE) {
             Bounds bounds = this.currentBounds();
             double width = bounds == null ? this.goalWidth : this.effectiveGoalWidth(bounds);
-            this.player.sendActionBar("§e[球场设置 " + (this.stage.ordinal() + 1) + "/"
-                    + Stage.values().length + "] §f" + this.stage.title
-                    + " §7宽 " + formatNumber(width) + " × 高 " + formatNumber(this.effectiveGoalHeight())
-                    + " 格 §a→ 右键『下一步』");
+            this.player.sendActionBar(this.tr("minefootball.setup.hud.goalSize",
+                    this.stage.ordinal() + 1, Stage.values().length, this.stage,
+                    formatNumber(width), formatNumber(this.effectiveGoalHeight())));
             return;
         }
-        StringBuilder builder = new StringBuilder("§e[球场设置 ")
-                .append(this.stage.ordinal() + 1).append("/").append(Stage.values().length)
-                .append("] §f").append(this.stage.title)
-                .append(" §7标记 ").append(this.stagePoints.get(this.stage).size())
-                .append("/").append(this.stage.maxPoints());
+        StringBuilder builder = new StringBuilder(this.tr("minefootball.setup.hud.markers",
+                this.stage.ordinal() + 1, Stage.values().length, this.stage,
+                this.stagePoints.get(this.stage).size(), this.stage.maxPoints()));
         if (this.stage.minPoints() != this.stage.maxPoints()) {
-            builder.append(" §7(至少 ").append(this.stage.minPoints()).append(" 个)");
+            builder.append(this.tr("minefootball.setup.hud.atLeast", this.stage.minPoints()));
         }
         if (this.canAdvance()) {
-            builder.append(this.stage == Stage.BLUE_SPAWNS ? " §a→ 右键『保存球场』" : " §a→ 右键『下一步』");
+            builder.append(this.tr(this.stage == Stage.BLUE_SPAWNS
+                    ? "minefootball.setup.hud.save" : "minefootball.setup.hud.next"));
         }
         this.player.sendActionBar(builder.toString());
     }
 
     private void announceStage() {
-        this.player.sendMessage("§e===== 第 " + (this.stage.ordinal() + 1) + "/"
-                + Stage.values().length + " 步：" + this.stage.title + " =====");
-        this.player.sendMessage("§f" + this.stage.hint(this.currentBounds()));
+        LangCode lang = this.lang();
+        this.player.sendMessage(this.tr("minefootball.setup.announce.header",
+                this.stage.ordinal() + 1, Stage.values().length, this.stage));
+        this.player.sendMessage(this.stage.hint(lang, this.currentBounds()));
         if (this.stage == Stage.GOAL_SIZE) {
             Bounds bounds = this.currentBounds();
             double width = bounds == null ? this.goalWidth : this.effectiveGoalWidth(bounds);
-            this.player.sendMessage("§f当前球门尺寸：§e" + formatNumber(width) + " × "
-                    + formatNumber(this.effectiveGoalHeight()) + " 格");
+            this.player.sendMessage(this.tr("minefootball.setup.announce.goalSize",
+                    formatNumber(width), formatNumber(this.effectiveGoalHeight())));
         }
         List<Point> existing = this.stagePoints.get(this.stage);
         if (!existing.isEmpty()) {
@@ -713,26 +715,26 @@ public final class ArenaSetup {
         }
         Bounds bounds = this.currentBounds();
         if (bounds == null) {
-            return "§c球场范围未设置或无效，请先返回第 1 步重新设置";
+            return this.tr("minefootball.setup.error.boundsStep");
         }
         return validatePointsInBounds(targetStage, points, bounds);
     }
 
     private String validateCount(Stage targetStage, int count, boolean requireComplete) {
         if (count > targetStage.maxPoints()) {
-            return "§c" + targetStage.title + "最多只能设置 " + targetStage.maxPoints() + " 个标记";
+            return this.tr("minefootball.setup.error.tooManyMarkers", targetStage, targetStage.maxPoints());
         }
         if (!requireComplete) {
             return null;
         }
         if (targetStage.minPoints() == targetStage.maxPoints()) {
             if (count != targetStage.minPoints()) {
-                return "§c" + targetStage.title + "需要设置 " + targetStage.minPoints()
-                        + " 个标记（当前 " + count + " 个）";
+                return this.tr("minefootball.setup.error.needExactMarkers",
+                        targetStage, targetStage.minPoints(), count);
             }
         } else if (count < targetStage.minPoints()) {
-            return "§c" + targetStage.title + "至少需要设置 " + targetStage.minPoints()
-                    + " 个标记（当前 " + count + " 个）";
+            return this.tr("minefootball.setup.error.needMinMarkers",
+                    targetStage, targetStage.minPoints(), count);
         }
         return null;
     }
@@ -755,19 +757,21 @@ public final class ArenaSetup {
         Point a = points.get(0);
         Point b = points.get(1);
         if (a.y() != b.y()) {
-            return "§c两个角点必须位于同一高度（Y=" + a.y() + " 与 Y=" + b.y() + "）";
+            return this.tr("minefootball.setup.error.cornerHeight", a.y(), b.y());
         }
         Bounds bounds = new Bounds(a, b);
         if (bounds.longSide() < Arena.MIN_LENGTH || bounds.shortSide() < Arena.MIN_WIDTH) {
-            return "§c球场范围过小：长边至少 " + (int) Arena.MIN_LENGTH + " 格，宽边至少 "
-                    + (int) Arena.MIN_WIDTH + " 格（当前 " + bounds.longSide() + " × " + bounds.shortSide() + "）";
+            return this.tr("minefootball.setup.error.tooSmall",
+                    (int) Arena.MIN_LENGTH, (int) Arena.MIN_WIDTH, bounds.longSide(), bounds.shortSide());
         }
         return null;
     }
 
     private String validatePointInBounds(Stage targetStage, Point point, Bounds bounds, double goalWidth) {
+        LangCode lang = this.lang();
         if (point.y() != bounds.y()) {
-            return "§c" + targetStage.markerLabel() + "必须与球场角点位于同一高度（Y=" + bounds.y() + "）";
+            return this.tr("minefootball.setup.error.markerHeight",
+                    targetStage.markerLabel(lang), bounds.y());
         }
         double x = point.x() + 0.5;
         double z = point.z() + 0.5;
@@ -775,21 +779,21 @@ public final class ArenaSetup {
         double across = bounds.across(x, z);
         if (Math.abs(along) > bounds.halfLength() - 0.5 + 1e-6
                 || Math.abs(across) > bounds.halfWidth() - 0.5 + 1e-6) {
-            return "§c" + targetStage.markerLabel() + "必须位于球场范围内";
+            return this.tr("minefootball.setup.error.markerOutside", targetStage.markerLabel(lang));
         }
         if (!targetStage.isGoalStage()) {
             return null;
         }
         if (Math.abs(along) < 1e-6) {
-            return "§c" + targetStage.title + "不能放在球场中线上";
+            return this.tr("minefootball.setup.error.goalOnCenterLine", targetStage);
         }
         int side = targetStage.goalSide();
         if ((along > 0) != (side > 0)) {
-            return "§c" + targetStage.title + "必须放在球场" + goalSideHint(bounds, side)
-                    + "，当前放在了另一端";
+            return this.tr("minefootball.setup.error.goalWrongSide",
+                    targetStage, goalSideHint(lang, bounds, side));
         }
         if (Math.abs(across) + goalWidth / 2.0 > bounds.halfWidth() + 1e-6) {
-            return "§c球门太靠近边线：球门宽 " + formatNumber(goalWidth) + " 格，需要完整放在球场宽度内";
+            return this.tr("minefootball.setup.error.goalNearSideline", formatNumber(goalWidth));
         }
         return null;
     }
@@ -817,7 +821,7 @@ public final class ArenaSetup {
         }
         Bounds bounds = this.currentBounds();
         if (bounds == null) {
-            this.player.sendMessage("§c球场范围未设置或无效，请先返回第 1 步重新设置");
+            this.player.sendMessage(this.tr("minefootball.setup.error.boundsStep"));
             return;
         }
         if (width) {
@@ -825,7 +829,8 @@ public final class ArenaSetup {
             double next = Math.max(Arena.minGoalWidth(this.mode),
                     Math.min(this.maxGoalWidth(bounds), current + delta));
             if (Math.abs(next - current) < 1e-9) {
-                this.player.sendMessage(delta < 0 ? "§e球门宽度已达最小值" : "§e球门宽度已达当前球门位置允许的最大值");
+                this.player.sendMessage(this.tr(delta < 0
+                        ? "minefootball.setup.error.widthMin" : "minefootball.setup.error.widthMax"));
                 return;
             }
             this.goalWidth = next;
@@ -834,7 +839,8 @@ public final class ArenaSetup {
             double next = Math.max(Arena.minGoalHeight(this.mode),
                     Math.min(MAX_GOAL_HEIGHT, current + delta));
             if (Math.abs(next - current) < 1e-9) {
-                this.player.sendMessage(delta < 0 ? "§e球门高度已达最小值" : "§e球门高度已达最大值");
+                this.player.sendMessage(this.tr(delta < 0
+                        ? "minefootball.setup.error.heightMin" : "minefootball.setup.error.heightMax"));
                 return;
             }
             this.goalHeight = next;
@@ -842,8 +848,8 @@ public final class ArenaSetup {
         this.refreshGoalPreview();
         this.updateHotbar();
         this.updateHud();
-        this.player.sendMessage("§e球门尺寸已调整为：宽 " + formatNumber(this.effectiveGoalWidth(bounds))
-                + " × 高 " + formatNumber(this.effectiveGoalHeight()) + " 格");
+        this.player.sendMessage(this.tr("minefootball.setup.goalSize.adjusted",
+                formatNumber(this.effectiveGoalWidth(bounds)), formatNumber(this.effectiveGoalHeight())));
     }
 
     private double maxGoalWidth(Bounds bounds) {
@@ -955,17 +961,27 @@ public final class ArenaSetup {
         return result;
     }
 
+    private LangCode lang() {
+        return I18n.lang(this.player);
+    }
+
+    private String tr(String key, Object... args) {
+        return I18n.tr(this.player, key, args);
+    }
+
     private static String formatNumber(double value) {
         return value == Math.rint(value) ? String.valueOf((long) value) : String.valueOf(value);
     }
 
-    private static String goalSideHint(Bounds bounds, int side) {
-        String direction = side > 0 ? "正方向" : "负方向";
+    private static String goalSideHint(LangCode lang, Bounds bounds, int side) {
+        String direction = I18n.tr(lang, side > 0
+                ? "minefootball.setup.goalSide.positive" : "minefootball.setup.goalSide.negative");
         if (bounds == null) {
-            return "长轴" + direction + "一端";
+            return I18n.tr(lang, "minefootball.setup.goalSide.axis", direction);
         }
         String axis = bounds.axisX() ? "X" : "Z";
-        String coordinate = side > 0 ? "较大" : "较小";
-        return "长轴" + direction + "一端（" + axis + " 坐标" + coordinate + "的一端）";
+        String coordinate = I18n.tr(lang, side > 0
+                ? "minefootball.setup.goalSide.larger" : "minefootball.setup.goalSide.smaller");
+        return I18n.tr(lang, "minefootball.setup.goalSide.axis.coord", direction, axis, coordinate);
     }
 }

@@ -1,31 +1,35 @@
 package cn.lanink.minefootball.game.match;
 
+import cn.lanink.minefootball.lang.I18n;
+import cn.lanink.minefootball.lang.Localizable;
 import cn.nukkit.item.Item;
+import cn.nukkit.lang.LangCode;
 import cn.nukkit.nbt.tag.CompoundTag;
+
+import java.util.Locale;
 
 /**
  * 比赛中发给真人玩家的主动技能物品。物品不消耗，每个技能单独计算冷却。
  */
-public enum SkillType {
-    SPRINT(Item.FEATHER, "§b疾跑", 12),
-    TACKLE(Item.SLIME_BALL, "§e滑铲", 7),
-    POWER_SHOT(Item.BLAZE_ROD, "§c劲射", 10),
-    LOB_SHOT(Item.RABBIT_FOOT, "§d挑射", 8);
+public enum SkillType implements Localizable {
+    SPRINT(Item.FEATHER, 12),
+    TACKLE(Item.SLIME_BALL, 7),
+    POWER_SHOT(Item.BLAZE_ROD, 10),
+    LOB_SHOT(Item.RABBIT_FOOT, 8);
 
     private static final String SKILL_TAG = "MineFootballSkill";
 
     private final int itemId;
-    private final String displayName;
     private final int cooldownSeconds;
 
-    SkillType(int itemId, String displayName, int cooldownSeconds) {
+    SkillType(int itemId, int cooldownSeconds) {
         this.itemId = itemId;
-        this.displayName = displayName;
         this.cooldownSeconds = cooldownSeconds;
     }
 
-    public String getDisplayName() {
-        return this.displayName;
+    @Override
+    public String displayName(LangCode lang) {
+        return I18n.tr(lang, "minefootball.skill." + this.name().toLowerCase(Locale.ROOT));
     }
 
     public int getCooldownTicks() {
@@ -39,10 +43,17 @@ public enum SkillType {
         return this == POWER_SHOT || this == LOB_SHOT;
     }
 
-    public Item createItem() {
+    public Item createItem(LangCode lang) {
+        return this.buildItem(this.displayName(lang),
+                this.description(lang),
+                I18n.tr(lang, "minefootball.skill.lore.cooldown", this.cooldownSeconds),
+                I18n.tr(lang, "minefootball.skill.lore.info"));
+    }
+
+    Item buildItem(String name, String... lore) {
         Item item = Item.get(this.itemId);
-        item.setCustomName(this.displayName);
-        item.setLore(this.description(), "§7冷却：" + this.cooldownSeconds + " 秒", "§8不消耗 · 独立冷却");
+        item.setCustomName(name);
+        item.setLore(lore);
         CompoundTag tag = item.getOrCreateNamedTag();
         tag.putString(SKILL_TAG, this.name());
         item.setNamedTag(tag);
@@ -63,12 +74,7 @@ public enum SkillType {
         return null;
     }
 
-    private String description() {
-        return switch (this) {
-            case SPRINT -> "§7右键：3 秒内移速提升 50%";
-            case TACKLE -> "§7右键：落地时向前快速滑铲";
-            case POWER_SHOT -> "§7手持后碰到足球：自动劲射";
-            case LOB_SHOT -> "§7手持后碰到足球：自动挑向空中";
-        };
+    private String description(LangCode lang) {
+        return I18n.tr(lang, "minefootball.skill." + this.name().toLowerCase(Locale.ROOT) + ".desc");
     }
 }

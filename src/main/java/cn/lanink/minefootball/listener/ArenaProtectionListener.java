@@ -1,6 +1,7 @@
 package cn.lanink.minefootball.listener;
 
 import cn.lanink.minefootball.game.GameManager;
+import cn.lanink.minefootball.lang.I18n;
 import cn.nukkit.Player;
 import cn.nukkit.block.Block;
 import cn.nukkit.event.Cancellable;
@@ -18,22 +19,22 @@ public final class ArenaProtectionListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
-        this.protect(event.getPlayer(), event.getBlock(), event, "§c球场范围内禁止放置方块");
+        this.protect(event.getPlayer(), event.getBlock(), event, "minefootball.protect.place");
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
-        this.protect(event.getPlayer(), event.getBlock(), event, "§c球场范围内禁止破坏方块");
+        this.protect(event.getPlayer(), event.getBlock(), event, "minefootball.protect.break");
     }
 
-    private void protect(Player player, Block block, Cancellable event, String message) {
+    private void protect(Player player, Block block, Cancellable event, String messageKey) {
         if (player == null || player.hasPermission("minefootball.admin")) {
             return;
         }
         if (this.game.isArenaProtectedBlock(block.getLevel().getName(),
                 block.getFloorX(), block.getFloorZ())) {
             event.setCancelled(true);
-            player.sendMessage(message);
+            player.sendMessage(I18n.tr(player, messageKey));
         }
     }
 }

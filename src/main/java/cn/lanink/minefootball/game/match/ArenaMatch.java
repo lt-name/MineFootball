@@ -3,6 +3,8 @@ import cn.lanink.minefootball.game.Team;
 import cn.lanink.minefootball.game.arena.Arena;
 import cn.lanink.minefootball.game.ball.BallMode;
 import cn.lanink.minefootball.game.ball.BallPhysics;
+import cn.lanink.minefootball.lang.I18n;
+import cn.lanink.minefootball.lang.Text;
 
 import cn.lanink.minefootball.MineFootball;
 import cn.lanink.minefootball.ai.AiSnapshot;
@@ -18,6 +20,7 @@ import cn.nukkit.item.Item;
 import cn.nukkit.level.ChunkLoader;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.Location;
+import cn.nukkit.lang.LangCode;
 import cn.nukkit.level.Position;
 import cn.nukkit.level.Sound;
 import cn.nukkit.level.format.FullChunk;
@@ -120,26 +123,27 @@ public final class ArenaMatch {
     }
 
     public String join(Player player, Team team) {
+        LangCode lang = I18n.lang(player);
         UUID id = player.getUniqueId();
         MatchParticipant existing = this.members.get(id);
         if (existing != null) {
             if (existing.getTeam() == team) {
-                return "§c你已经在" + team.coloredName() + "§c了";
+                return I18n.tr(lang, "minefootball.match.join.alreadyInTeam", team);
             }
-            return "§c你已在" + existing.getTeam().coloredName() + "§c，请先使用 /football leave 退出";
+            return I18n.tr(lang, "minefootball.match.join.otherTeam", existing.getTeam());
         }
         if (this.running) {
-            return "§c比赛进行中，请等待本场结束后再加入";
+            return I18n.tr(lang, "minefootball.match.join.error.running");
         }
         if (this.isTeamFull(team)) {
-            return "§c" + team.coloredName() + "§c 已满员（" + MAX_TEAM_SIZE + "/" + MAX_TEAM_SIZE + "）";
+            return I18n.tr(lang, "minefootball.match.join.error.teamFull", team, MAX_TEAM_SIZE, MAX_TEAM_SIZE);
         }
         Level level = this.plugin.getServer().getLevelByName(this.arena.getWorldName());
         if (level == null) {
-            return "§c找不到球场世界：" + this.arena.getWorldName();
+            return I18n.tr(lang, "minefootball.match.error.worldMissing", this.arena.getWorldName());
         }
         if (!this.plugin.getPlayerStates().save(player)) {
-            return "§c无法保存玩家背包数据，请检查插件数据目录权限";
+            return I18n.tr(lang, "minefootball.match.join.error.saveFailed");
         }
         player.getInventory().clearAll();
         player.getUIInventory().clearAll();
@@ -151,9 +155,9 @@ public final class ArenaMatch {
         participant.ensureFullVitals();
         this.members.put(id, participant);
         this.teleportToSpawn(participant, level);
-        this.broadcast(this.prefix("§e") + player.getName() + " §e加入了 " + team.coloredName()
-                + " §f(" + this.teamCountsText() + "§f)");
-        player.sendMessage(this.prefix("§e") + "当前人数：" + this.teamCountsText());
+        this.broadcast("§e", new Text("minefootball.match.join.broadcast",
+                player.getName(), team, this.teamCountsText()));
+        this.send(player, "§e", new Text("minefootball.match.join.self", this.teamCountsText()));
         this.notifyMembersChanged();
         return null;
     }
@@ -163,18 +167,19 @@ public final class ArenaMatch {
     }
 
     public String leave(Player player, boolean teleportBack) {
+        LangCode lang = I18n.lang(player);
         MatchParticipant removed = this.members.remove(player.getUniqueId());
         if (removed == null) {
-            return "§c你不在任何队伍中";
+            return I18n.tr(lang, "minefootball.match.leave.notInTeam");
         }
         this.skills.clear(player);
         this.plugin.getPlayerStates().restore(player, teleportBack);
         if (teleportBack) {
             player.clearTitle();
         }
-        this.broadcast(this.prefix("§e") + player.getName() + " §e离开了 " + removed.getTeam().coloredName()
-                + " §f(" + this.teamCountsText() + "§f)");
-        player.sendMessage(this.prefix("§e") + "你已离开了 " + removed.getTeam().coloredName());
+        this.broadcast("§e", new Text("minefootball.match.leave.broadcast",
+                player.getName(), removed.getTeam(), this.teamCountsText()));
+        this.send(player, "§e", new Text("minefootball.match.leave.self", removed.getTeam()));
         this.notifyMembersChanged();
         return null;
     }
@@ -186,8 +191,8 @@ public final class ArenaMatch {
         }
         this.skills.clear(player);
         this.plugin.getPlayerStates().restoreOnQuit(player);
-        this.broadcast(this.prefix("§e") + player.getName() + " §e离开了 " + removed.getTeam().coloredName()
-                + " §f(" + this.teamCountsText() + "§f)");
+        this.broadcast("§e", new Text("minefootball.match.leave.broadcast",
+                player.getName(), removed.getTeam(), this.teamCountsText()));
         this.notifyMembersChanged();
     }
 
@@ -292,19 +297,19 @@ public final class ArenaMatch {
         return count;
     }
 
-    public String addBots(Team team, BotDifficulty difficulty, int count) {
+    public Text addBots(Team team, BotDifficulty difficulty, int count) {
         if (this.running) {
-            return "§c比赛进行中，无法增删机器人";
+            return new Text("minefootball.match.error.runningBotEdit");
         }
         if (count <= 0) {
-            return "§c机器人数量必须大于 0";
+            return new Text("minefootball.match.error.botCount");
         }
         if (this.teamSize(team) + count > MAX_TEAM_SIZE) {
-            return "§c" + team.coloredName() + "§c 人数不足（含玩家最多 " + MAX_TEAM_SIZE + " 人）";
+            return new Text("minefootball.match.bot.add.error.capacity", team, MAX_TEAM_SIZE);
         }
         Level level = this.resolveArenaLevel();
         if (level == null) {
-            return "§c找不到球场世界：" + this.arena.getWorldName();
+            return new Text("minefootball.match.error.worldMissing", this.arena.getWorldName());
         }
         int baseIndex = this.teamSize(team);
         int teamCount = baseIndex + count;
@@ -318,23 +323,23 @@ public final class ArenaMatch {
             Location location = this.spawnLocation(team, baseIndex + i, teamCount, level);
             if (!bot.spawn(level, location, (float) location.yaw, this.arena)) {
                 this.removeBots(added);
-                return "§c无法在球场生成机器人实体";
+                return new Text("minefootball.match.bot.add.error.spawn");
             }
         }
         this.notifyMembersChanged();
         return null;
     }
 
-    public String removeBots(Team team, int count) {
+    public Text removeBots(Team team, int count) {
         if (this.running) {
-            return "§c比赛进行中，无法增删机器人";
+            return new Text("minefootball.match.error.runningBotEdit");
         }
         if (count <= 0) {
-            return "§c机器人数量必须大于 0";
+            return new Text("minefootball.match.error.botCount");
         }
         List<BotParticipant> bots = this.botsOf(team);
         if (bots.size() < count) {
-            return "§c" + team.coloredName() + "§c 只有 " + bots.size() + " 个机器人";
+            return new Text("minefootball.match.bot.remove.error.tooFew", team, bots.size());
         }
         List<BotParticipant> removed = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -352,9 +357,9 @@ public final class ArenaMatch {
         }
     }
 
-    public String clearBots() {
+    public Text clearBots() {
         if (this.running) {
-            return "§c比赛进行中，无法增删机器人";
+            return new Text("minefootball.match.error.runningBotEdit");
         }
         List<BotParticipant> removed = new ArrayList<>();
         for (MatchParticipant member : this.members.values()) {
@@ -455,44 +460,45 @@ public final class ArenaMatch {
         return open.get(ThreadLocalRandom.current().nextInt(open.size()));
     }
 
-    public String teamsText() {
+    public String teamsText(LangCode lang) {
         StringBuilder builder = new StringBuilder();
         for (Team team : Team.values()) {
             if (builder.length() > 0) {
                 builder.append('\n');
             }
-            builder.append(team.coloredName())
-                    .append("§f（").append(this.teamSize(team)).append("/").append(MAX_TEAM_SIZE).append("）: ");
             List<String> names = new ArrayList<>();
             for (MatchParticipant member : this.members.values()) {
                 if (member.getTeam() == team) {
-                    names.add(member.rosterLabel());
+                    names.add(member.rosterLabel(lang));
                 }
             }
-            builder.append(names.isEmpty() ? "§7暂无" : "§f" + String.join("§7, §f", names));
+            String namesText = names.isEmpty()
+                    ? I18n.tr(lang, "minefootball.match.teams.empty")
+                    : "§f" + String.join("§7, §f", names);
+            builder.append(I18n.tr(lang, "minefootball.match.teams.line",
+                    team, this.teamSize(team), MAX_TEAM_SIZE, namesText));
         }
         return builder.toString();
     }
 
-    public String statusText() {
-        StringBuilder builder = new StringBuilder(this.prefix("§e"))
-                .append("状态：")
-                .append(this.running ? "§a进行中" : "§7未开始")
-                .append(" §e玩法：§f").append(this.mode().getDisplayName())
-                .append(" §e比分：").append(this.scoreText());
+    public String statusText(LangCode lang) {
+        StringBuilder builder = new StringBuilder("§e").append(this.prefix(lang))
+                .append(I18n.tr(lang, "minefootball.match.status",
+                        I18n.tr(lang, this.running ? "minefootball.match.status.running" : "minefootball.match.status.idle"),
+                        this.mode(), this.scoreText()));
         if (this.running && this.rules.durationSeconds() > 0) {
-            builder.append(" §e剩余：§f").append(this.formatTime(Math.max(0, this.ticksLeft / 20)));
+            builder.append(I18n.tr(lang, "minefootball.match.status.remaining",
+                    this.formatTime(Math.max(0, this.ticksLeft / 20))));
         }
         return builder.toString();
     }
 
-    public String start() {
+    public Text start() {
         if (this.running) {
-            return "§c比赛已经在进行中";
+            return new Text("minefootball.match.start.error.running");
         }
         if (this.onlinePlayers().isEmpty()) {
-            return "§c至少需要一名真人玩家加入队伍，请先使用 /football join "
-                    + this.arena.getId() + " <red|blue>";
+            return new Text("minefootball.match.start.error.needPlayer", this.arena.getId());
         }
         return this.launch(false, this.rules.durationSeconds());
     }
@@ -500,33 +506,33 @@ public final class ArenaMatch {
     /**
      * 机器人对打测试入口：要求两队都有机器人，不依赖真人玩家，可指定测试时长。
      */
-    public String startBotTest(int durationSeconds) {
+    public Text startBotTest(int durationSeconds) {
         if (this.running) {
-            return "§c比赛已经在进行中";
+            return new Text("minefootball.match.start.error.running");
         }
         if (this.botCount(Team.RED) == 0 || this.botCount(Team.BLUE) == 0) {
-            return "§c测试模式需要红蓝两队至少各有一名机器人";
+            return new Text("minefootball.match.test.error.needBots");
         }
         return this.launch(this.onlinePlayers().isEmpty(), durationSeconds);
     }
 
-    private String launch(boolean botOnlyMatch, int durationSeconds) {
+    private Text launch(boolean botOnlyMatch, int durationSeconds) {
         Level level = this.resolveArenaLevel();
         if (level == null) {
-            return "§c找不到球场世界：" + this.arena.getWorldName();
+            return new Text("minefootball.match.error.worldMissing", this.arena.getWorldName());
         }
         this.arenaLevel = level;
         this.keepArenaChunksLoaded(level);
         if (!this.ensureDisplayGoals(true)) {
             this.releaseArenaChunks();
-            return "§c无法在球场两端生成球门实体";
+            return new Text("minefootball.match.start.error.goals");
         }
         this.scores.put(Team.RED, 0);
         this.scores.put(Team.BLUE, 0);
         if (!this.spawnBots()) {
             this.releaseArenaChunks();
             this.spawnPreviewBots();
-            return "§c无法生成机器人实体";
+            return new Text("minefootball.match.start.error.bots");
         }
         this.running = true;
         this.botOnly = botOnlyMatch;
@@ -547,18 +553,18 @@ public final class ArenaMatch {
             this.despawnBots();
             this.releaseArenaChunks();
             this.spawnPreviewBots();
-            return "§c无法在球场中心生成足球实体";
+            return new Text("minefootball.match.start.error.ball");
         }
         this.removeExitItems();
-        this.broadcast(this.prefix("§a") + "比赛开始！ " + this.scoreText());
+        this.broadcast("§a", new Text("minefootball.match.start.broadcast", this.scoreText()));
         if (this.botOnly) {
             this.plugin.getLogger().info("[TEST] arena=" + this.arena.getId()
                     + " duration=" + durationSeconds + "s bots=" + this.teamCountsPlainText());
         }
         if (this.mode() == BallMode.HAND) {
-            this.broadcast(this.prefix("§b") + "左键攻击足球击球，球撞墙会反弹；右键道具可使用疾跑/滑铲");
+            this.broadcast("§b", new Text("minefootball.match.start.handHint"));
         } else {
-            this.broadcast(this.prefix("§b") + "疾跑/滑铲右键使用，劲射/挑射手持后触球触发");
+            this.broadcast("§b", new Text("minefootball.match.start.kickHint"));
         }
         this.updateActionBar();
         return null;
@@ -568,11 +574,11 @@ public final class ArenaMatch {
         return "red=" + this.teamSize(Team.RED) + " blue=" + this.teamSize(Team.BLUE);
     }
 
-    public String stop() {
+    public Text stop() {
         if (!this.running) {
-            return "§c当前没有进行中的比赛";
+            return new Text("minefootball.match.stop.error.idle");
         }
-        this.endMatch(null, "比赛已被管理员终止");
+        this.endMatch(null, new Text("minefootball.match.end.reason.adminStop"));
         return null;
     }
 
@@ -604,11 +610,11 @@ public final class ArenaMatch {
             return;
         }
         if (this.onlinePlayers().isEmpty() && !this.botOnly) {
-            this.endMatch(null, "所有真人玩家都已离开，比赛结束");
+            this.endMatch(null, new Text("minefootball.match.end.reason.playersLeft"));
             return;
         }
         if (this.botOnly && !this.hasActiveBots()) {
-            this.endMatch(null, "所有机器人已失效，测试结束");
+            this.endMatch(null, new Text("minefootball.match.end.reason.botsLost"));
             return;
         }
         this.skills.tick();
@@ -616,7 +622,7 @@ public final class ArenaMatch {
         if (this.goalPauseTicks > 0) {
             this.goalPauseTicks--;
             if (this.goalPauseTicks == 0 && !this.spawnBall()) {
-                this.endMatch(null, "无法重新生成足球实体");
+                this.endMatch(null, new Text("minefootball.match.end.reason.ballRespawn"));
                 return;
             }
             if (this.actionBarTick % 5 == 0) {
@@ -626,7 +632,7 @@ public final class ArenaMatch {
         }
         if (this.ball == null || this.ball.closed) {
             if (!this.spawnBall()) {
-                this.endMatch(null, "足球实体丢失，比赛结束");
+                this.endMatch(null, new Text("minefootball.match.end.reason.ballLost"));
                 return;
             }
         }
@@ -726,10 +732,10 @@ public final class ArenaMatch {
         this.startCountdownTicks--;
         if (this.startCountdownTicks <= 0) {
             this.startCountdownTicks = 0;
-            String error = this.start();
+            Text error = this.start();
             if (error != null) {
                 this.autoStartBlocked = true;
-                this.broadcast(this.prefix("§c") + "自动开始失败：" + error);
+                this.broadcast("§c", new Text("minefootball.match.autoStart.failed", error));
             } else {
                 this.playSoundToAll(Sound.NOTE_FLUTE);
             }
@@ -757,7 +763,7 @@ public final class ArenaMatch {
         for (Player player : this.onlinePlayers()) {
             player.clearTitle();
         }
-        this.broadcast(this.prefix("§e") + "人数不足，自动开始已取消");
+        this.broadcast("§e", new Text("minefootball.match.autoStart.cancelled"));
         this.updateWaitingActionBar();
     }
 
@@ -768,7 +774,8 @@ public final class ArenaMatch {
         String color = seconds <= 3 ? "§c" : "§e";
         Sound sound = seconds <= 3 ? Sound.NOTE_HARP : Sound.NOTE_BASSATTACK;
         for (Player player : this.onlinePlayers()) {
-            player.sendTitle(color + seconds, "§f比赛即将开始", 0, 15, 5);
+            player.sendTitle(color + seconds,
+                    I18n.tr(player, "minefootball.match.countdown.subtitle"), 0, 15, 5);
             player.getLevel().addSound(player, sound, 1f, 1f, player);
         }
     }
@@ -780,33 +787,32 @@ public final class ArenaMatch {
     }
 
     private void updateWaitingActionBar() {
-        String text = this.waitingInfoText();
         for (Player player : this.onlinePlayers()) {
-            player.sendActionBar(text);
+            player.sendActionBar(this.waitingInfoText(I18n.lang(player)));
         }
     }
 
-    private String waitingInfoText() {
-        StringBuilder builder = new StringBuilder("§e等待开始 ").append(this.teamCountsText());
+    private String waitingInfoText(LangCode lang) {
+        StringBuilder builder = new StringBuilder(
+                I18n.tr(lang, "minefootball.match.waiting.title", this.teamCountsText()));
         if (this.startCountdownTicks > 0) {
-            builder.append(" §e倒计时 §c")
-                    .append((this.startCountdownTicks + 19) / 20)
-                    .append("s");
+            builder.append(I18n.tr(lang, "minefootball.match.waiting.countdown",
+                    (this.startCountdownTicks + 19) / 20));
         } else if (this.autoStartBlocked) {
-            builder.append(" §c自动开始失败");
+            builder.append(I18n.tr(lang, "minefootball.match.waiting.autoStartFailed"));
         } else if (this.isFull()) {
-            builder.append(" §e准备开始");
+            builder.append(I18n.tr(lang, "minefootball.match.waiting.ready"));
         } else {
-            builder.append(" §7还差 ")
-                    .append(MAX_TEAM_SIZE * Team.values().length - this.members.size())
-                    .append(" 人");
+            builder.append(I18n.tr(lang, "minefootball.match.waiting.missing",
+                    MAX_TEAM_SIZE * Team.values().length - this.members.size()));
         }
         return builder.toString();
     }
 
-    private String teamCountsText() {
-        return Team.RED.coloredName() + " §f" + this.teamSize(Team.RED) + "/" + MAX_TEAM_SIZE
-                + " §7| " + Team.BLUE.coloredName() + " §f" + this.teamSize(Team.BLUE) + "/" + MAX_TEAM_SIZE;
+    private Text teamCountsText() {
+        return new Text("minefootball.match.counts",
+                Team.RED, this.teamSize(Team.RED), MAX_TEAM_SIZE,
+                Team.BLUE, this.teamSize(Team.BLUE), MAX_TEAM_SIZE);
     }
 
     public boolean isWaitingExitItem(Item item) {
@@ -822,10 +828,12 @@ public final class ArenaMatch {
     }
 
     private void giveExitItem(Player player) {
+        LangCode lang = I18n.lang(player);
         Item item = Item.get(324, 0, 1);
         item.setNamedTag(new CompoundTag().putBoolean(EXIT_ITEM_TAG, true));
-        item.setCustomName("§c退出球场");
-        item.setLore("§7点击退出当前球场队伍", "§7退出后回到加入前的位置");
+        item.setCustomName(I18n.tr(lang, "minefootball.match.exitItem.name"));
+        item.setLore(I18n.tr(lang, "minefootball.match.exitItem.lore1"),
+                I18n.tr(lang, "minefootball.match.exitItem.lore2"));
         player.getInventory().setItem(EXIT_ITEM_SLOT, item);
     }
 
@@ -941,9 +949,11 @@ public final class ArenaMatch {
                     + " score=" + this.scores.get(Team.RED) + "-" + this.scores.get(Team.BLUE)
                     + " remaining=" + (this.ticksLeft / 20) + "s");
         }
-        this.broadcast(this.prefix("§e") + scorer.coloredName() + "§e 进球！ " + this.scoreText());
+        this.broadcast("§e", new Text("minefootball.match.goal.broadcast", scorer, this.scoreText()));
         for (Player player : this.onlinePlayers()) {
-            player.sendTitle("§a进球！", scorer.coloredName() + " §7得分", 5, 30, 10);
+            LangCode lang = I18n.lang(player);
+            player.sendTitle(I18n.tr(lang, "minefootball.match.goal.title"),
+                    I18n.tr(lang, "minefootball.match.goal.subtitle", scorer), 5, 30, 10);
         }
         if (this.rules.scoreLimit() > 0 && this.scores.get(scorer) >= this.rules.scoreLimit()) {
             this.endMatch(scorer, null);
@@ -956,7 +966,7 @@ public final class ArenaMatch {
         this.updateActionBar();
     }
 
-    private void endMatch(Team winner, String reason) {
+    private void endMatch(Team winner, Text reason) {
         boolean wasBotOnly = this.botOnly;
         this.running = false;
         this.botOnly = false;
@@ -973,22 +983,27 @@ public final class ArenaMatch {
         for (Player player : this.onlinePlayers()) {
             this.giveExitItem(player);
         }
-        String message;
+        Text body;
+        String prefixColor;
         if (reason != null) {
-            message = this.prefix("§c") + reason;
+            body = reason;
+            prefixColor = "§c";
         } else if (winner == null) {
-            message = this.prefix("§e") + "比赛结束，双方战平！ " + this.scoreText();
+            body = new Text("minefootball.match.end.draw", this.scoreText());
+            prefixColor = "§e";
         } else {
-            message = this.prefix("§e") + "比赛结束，" + winner.coloredName() + "§e 获胜！ " + this.scoreText();
+            body = new Text("minefootball.match.end.winner", winner, this.scoreText());
+            prefixColor = "§e";
         }
-        this.broadcast(message);
         for (Player player : this.onlinePlayers()) {
+            String message = prefixColor + this.prefix(I18n.lang(player)) + I18n.tr(player, body);
+            player.sendMessage(message);
             player.sendActionBar(message);
         }
         if (wasBotOnly) {
             this.plugin.getLogger().info("[TEST] end winner=" + (winner == null ? "draw" : winner.name())
                     + " score=" + this.scores.get(Team.RED) + "-" + this.scores.get(Team.BLUE)
-                    + (reason == null ? "" : " reason=" + reason));
+                    + (reason == null ? "" : " reason=" + reason.key()));
         }
     }
 
@@ -1297,36 +1312,44 @@ public final class ArenaMatch {
     }
 
     private void updateActionBar() {
-        StringBuilder text = new StringBuilder(this.scoreText()).append("  ");
-        if (this.rules.durationSeconds() > 0) {
-            text.append("§f剩余 ").append(this.formatTime(Math.max(0, this.ticksLeft / 20)));
-        } else {
-            text.append("§f不限时");
-        }
-        if (this.goalPauseTicks > 0) {
-            text.append("  §e准备开球");
-        }
         for (Player player : this.onlinePlayers()) {
-            player.sendActionBar(text.toString() + this.skills.statusText(player));
+            LangCode lang = I18n.lang(player);
+            StringBuilder text = new StringBuilder(I18n.tr(lang, "minefootball.match.score",
+                    Team.RED, this.scores.get(Team.RED), this.scores.get(Team.BLUE), Team.BLUE)).append("  ");
+            if (this.rules.durationSeconds() > 0) {
+                text.append(I18n.tr(lang, "minefootball.match.actionbar.remaining",
+                        this.formatTime(Math.max(0, this.ticksLeft / 20))));
+            } else {
+                text.append(I18n.tr(lang, "minefootball.match.actionbar.untimed"));
+            }
+            if (this.goalPauseTicks > 0) {
+                text.append(I18n.tr(lang, "minefootball.match.actionbar.kickoff"));
+            }
+            player.sendActionBar(text + this.skills.statusText(player));
         }
     }
 
-    private String scoreText() {
-        return Team.RED.coloredName() + " §f" + this.scores.get(Team.RED)
-                + " §7- §f" + this.scores.get(Team.BLUE) + " " + Team.BLUE.coloredName();
+    private Text scoreText() {
+        return new Text("minefootball.match.score",
+                Team.RED, this.scores.get(Team.RED), this.scores.get(Team.BLUE), Team.BLUE);
     }
 
     private String formatTime(int seconds) {
         return String.format("%02d:%02d", seconds / 60, seconds % 60);
     }
 
-    private String prefix(String color) {
-        return color + "[足球·" + this.arena.getName() + "] ";
+    private String prefix(LangCode lang) {
+        return I18n.tr(lang, "minefootball.prefix", this.arena.getName()) + " ";
     }
 
-    private void broadcast(String message) {
+    private void send(Player player, String prefixColor, Text message) {
+        LangCode lang = I18n.lang(player);
+        player.sendMessage(prefixColor + this.prefix(lang) + I18n.tr(lang, message));
+    }
+
+    private void broadcast(String prefixColor, Text message) {
         for (Player player : this.onlinePlayers()) {
-            player.sendMessage(message);
+            this.send(player, prefixColor, message);
         }
     }
 }

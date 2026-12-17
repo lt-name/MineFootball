@@ -5,6 +5,8 @@ import cn.lanink.minefootball.game.match.ArenaMatch;
 import cn.lanink.minefootball.game.ball.BallMode;
 import cn.lanink.minefootball.game.GameManager;
 import cn.lanink.minefootball.game.Team;
+import cn.lanink.minefootball.lang.I18n;
+import cn.lanink.minefootball.lang.Text;
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandExecutor;
@@ -45,12 +47,12 @@ public final class FootballCommand implements CommandExecutor {
         parameters.put("help", new CommandParameter[]{subcommand("help")});
         parameters.put("join-target", new CommandParameter[]{
                 subcommand("join"),
-                CommandParameter.newEnum("目标", true, this.joinTargetEnum)
+                CommandParameter.newEnum(paramName("target"), true, this.joinTargetEnum)
         });
         parameters.put("join-arena-team", new CommandParameter[]{
                 subcommand("join"),
-                CommandParameter.newEnum("球场", false, this.arenaEnum),
-                CommandParameter.newEnum("队伍", false, TEAM_ENUM)
+                CommandParameter.newEnum(paramName("arena"), false, this.arenaEnum),
+                CommandParameter.newEnum(paramName("team"), false, TEAM_ENUM)
         });
         parameters.put("leave", new CommandParameter[]{subcommand("leave")});
         parameters.put("list", this.arenaCommand("list"));
@@ -62,13 +64,13 @@ public final class FootballCommand implements CommandExecutor {
         parameters.put("setcenter", this.arenaCommand("setcenter"));
         parameters.put("mode", new CommandParameter[]{
                 subcommand("mode"),
-                CommandParameter.newEnum("球场", false, this.arenaEnum),
-                CommandParameter.newEnum("玩法", false, MODE_ENUM)
+                CommandParameter.newEnum(paramName("arena"), false, this.arenaEnum),
+                CommandParameter.newEnum(paramName("mode"), false, MODE_ENUM)
         });
         parameters.put("test", new CommandParameter[]{
                 subcommand("test"),
-                CommandParameter.newEnum("球场", false, this.arenaEnum),
-                CommandParameter.newType("秒数", true, CommandParamType.INT)
+                CommandParameter.newEnum(paramName("arena"), false, this.arenaEnum),
+                CommandParameter.newType(paramName("seconds"), true, CommandParamType.INT)
         });
         parameters.put("reload", new CommandParameter[]{subcommand("reload")});
     }
@@ -77,29 +79,29 @@ public final class FootballCommand implements CommandExecutor {
         parameters.put("bot-add", new CommandParameter[]{
                 subcommand("bot"),
                 botAction("add"),
-                CommandParameter.newEnum("球场", false, this.arenaEnum),
-                CommandParameter.newEnum("队伍", false, TEAM_ENUM),
-                CommandParameter.newEnum("难度", true, DIFFICULTY_ENUM),
-                CommandParameter.newType("数量", true, CommandParamType.INT)
+                CommandParameter.newEnum(paramName("arena"), false, this.arenaEnum),
+                CommandParameter.newEnum(paramName("team"), false, TEAM_ENUM),
+                CommandParameter.newEnum(paramName("difficulty"), true, DIFFICULTY_ENUM),
+                CommandParameter.newType(paramName("amount"), true, CommandParamType.INT)
         });
         parameters.put("bot-remove", new CommandParameter[]{
                 subcommand("bot"),
                 botAction("remove"),
-                CommandParameter.newEnum("球场", false, this.arenaEnum),
-                CommandParameter.newEnum("队伍", false, TEAM_ENUM),
-                CommandParameter.newType("数量", true, CommandParamType.INT)
+                CommandParameter.newEnum(paramName("arena"), false, this.arenaEnum),
+                CommandParameter.newEnum(paramName("team"), false, TEAM_ENUM),
+                CommandParameter.newType(paramName("amount"), true, CommandParamType.INT)
         });
         parameters.put("bot-clear", new CommandParameter[]{
                 subcommand("bot"),
                 botAction("clear"),
-                CommandParameter.newEnum("球场", false, this.arenaEnum)
+                CommandParameter.newEnum(paramName("arena"), false, this.arenaEnum)
         });
     }
 
     private CommandParameter[] arenaCommand(String name) {
         return new CommandParameter[]{
                 subcommand(name),
-                CommandParameter.newEnum("球场", false, this.arenaEnum)
+                CommandParameter.newEnum(paramName("arena"), false, this.arenaEnum)
         };
     }
 
@@ -115,13 +117,17 @@ public final class FootballCommand implements CommandExecutor {
     }
 
     private static CommandParameter subcommand(String name) {
-        return CommandParameter.newEnum("子命令", false,
+        return CommandParameter.newEnum(paramName("subcommand"), false,
                 new CommandEnum("MineFootballSubCommand_" + name, name));
     }
 
     private static CommandParameter botAction(String action) {
-        return CommandParameter.newEnum("操作", false,
+        return CommandParameter.newEnum(paramName("action"), false,
                 new CommandEnum("MineFootballBotAction_" + action, action));
+    }
+
+    private static String paramName(String key) {
+        return I18n.server("minefootball.param." + key);
     }
 
     @Override
@@ -137,7 +143,7 @@ public final class FootballCommand implements CommandExecutor {
             case "leave" -> this.handleLeave(sender);
             case "list", "teams" -> this.handleList(sender, label, args);
             case "status" -> this.handleStatus(sender, label, args);
-            case "arenas", "arena" -> sender.sendMessage(this.game.arenasText());
+            case "arenas", "arena" -> sender.sendMessage(this.game.arenasText(I18n.lang(sender)));
             case "start" -> this.handleStart(sender, label, args);
             case "stop" -> this.handleStop(sender, label, args);
             case "bot" -> this.handleBot(sender, label, args);
@@ -147,7 +153,7 @@ public final class FootballCommand implements CommandExecutor {
             case "test" -> this.handleTest(sender, label, args);
             case "reload" -> this.handleReload(sender);
             default -> {
-                sender.sendMessage("§c未知子命令：" + args[0]);
+                sender.sendMessage(I18n.tr(sender, "minefootball.command.error.unknownSub", args[0]));
                 this.sendHelp(sender, label);
             }
         }
@@ -156,11 +162,11 @@ public final class FootballCommand implements CommandExecutor {
 
     private void handleJoin(CommandSender sender, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§c只有玩家可以加入队伍");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.join.playerOnly"));
             return;
         }
         if (args.length > 3) {
-            sender.sendMessage("§e用法：/" + label + " join [球场] [red|blue]");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.usage.join", label));
             return;
         }
         String arenaKey = null;
@@ -174,7 +180,7 @@ public final class FootballCommand implements CommandExecutor {
             arenaKey = args[1];
             team = Team.parse(args[2]);
             if (team == null) {
-                sender.sendMessage("§c未知队伍：" + args[2] + "（可用：red / blue）");
+                sender.sendMessage(I18n.tr(sender, "minefootball.command.error.unknownTeam", args[2]));
                 return;
             }
         }
@@ -183,7 +189,7 @@ public final class FootballCommand implements CommandExecutor {
 
     private void handleLeave(CommandSender sender) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§c只有玩家可以离开队伍");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.leave.playerOnly"));
             return;
         }
         this.sendError(sender, this.game.leave(player));
@@ -194,9 +200,9 @@ public final class FootballCommand implements CommandExecutor {
         if (match == null) {
             return;
         }
-        sender.sendMessage("§e===== 球场 " + match.getArena().getName()
-                + " §7(" + match.getArena().getId() + ") §e=====");
-        sender.sendMessage(match.teamsText());
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.list.header",
+                match.getArena().getName(), match.getArena().getId()));
+        sender.sendMessage(match.teamsText(I18n.lang(sender)));
     }
 
     private void handleStatus(CommandSender sender, String label, String[] args) {
@@ -204,7 +210,7 @@ public final class FootballCommand implements CommandExecutor {
         if (match == null) {
             return;
         }
-        sender.sendMessage(match.statusText());
+        sender.sendMessage(match.statusText(I18n.lang(sender)));
     }
 
     private void handleStart(CommandSender sender, String label, String[] args) {
@@ -239,7 +245,8 @@ public final class FootballCommand implements CommandExecutor {
         }
         ArenaMatch match = this.game.match(args[2]);
         if (match == null) {
-            sender.sendMessage("§c找不到球场：" + args[2] + "（" + this.game.arenaHint() + "）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.arena.error.notFound",
+                    args[2], this.game.arenaHint(I18n.lang(sender))));
             return;
         }
         switch (args[1].toLowerCase(Locale.ROOT)) {
@@ -257,26 +264,26 @@ public final class FootballCommand implements CommandExecutor {
         }
         Team team = Team.parse(args[3]);
         if (team == null) {
-            sender.sendMessage("§c未知队伍：" + args[3] + "（可用：red / blue）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.error.unknownTeam", args[3]));
             return;
         }
         BotDifficulty difficulty = args.length >= 5 ? BotDifficulty.parse(args[4]) : BotDifficulty.NORMAL;
         if (difficulty == null) {
-            sender.sendMessage("§c未知难度：" + args[4] + "（可用：easy / normal / hard）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.error.unknownDifficulty", args[4]));
             return;
         }
         int count = args.length >= 6 ? this.parseCount(args[5]) : 1;
         if (count <= 0) {
-            sender.sendMessage("§c机器人数量必须是正整数");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.error.positiveBotCount"));
             return;
         }
-        String error = match.addBots(team, difficulty, count);
+        Text error = match.addBots(team, difficulty, count);
         if (error != null) {
-            sender.sendMessage(error);
+            this.sendError(sender, error);
             return;
         }
-        sender.sendMessage("§a已向 " + match.getArena().getName() + " 的 " + team.coloredName()
-                + "§a 添加 " + count + " 个机器人（难度：" + difficulty.getDisplayName() + "）");
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.bot.added",
+                match.getArena().getName(), team, count, difficulty));
     }
 
     private void handleBotRemove(CommandSender sender, String label, String[] args, ArenaMatch match) {
@@ -286,31 +293,32 @@ public final class FootballCommand implements CommandExecutor {
         }
         Team team = Team.parse(args[3]);
         if (team == null) {
-            sender.sendMessage("§c未知队伍：" + args[3] + "（可用：red / blue）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.error.unknownTeam", args[3]));
             return;
         }
         int count = args.length >= 5 ? this.parseCount(args[4]) : 1;
         if (count <= 0) {
-            sender.sendMessage("§c机器人数量必须是正整数");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.error.positiveBotCount"));
             return;
         }
-        String error = match.removeBots(team, count);
+        Text error = match.removeBots(team, count);
         if (error != null) {
-            sender.sendMessage(error);
+            this.sendError(sender, error);
             return;
         }
-        sender.sendMessage("§a已从 " + match.getArena().getName() + " 的 " + team.coloredName()
-                + "§a 移除 " + count + " 个机器人");
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.bot.removed",
+                match.getArena().getName(), team, count));
     }
 
     private void handleBotClear(CommandSender sender, ArenaMatch match) {
         int count = match.totalBotCount();
-        String error = match.clearBots();
+        Text error = match.clearBots();
         if (error != null) {
-            sender.sendMessage(error);
+            this.sendError(sender, error);
             return;
         }
-        sender.sendMessage("§a已清除 " + match.getArena().getName() + " 的 " + count + " 个机器人");
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.bot.cleared",
+                match.getArena().getName(), count));
     }
 
     private int parseCount(String raw) {
@@ -322,9 +330,9 @@ public final class FootballCommand implements CommandExecutor {
     }
 
     private void sendBotUsage(CommandSender sender, String label) {
-        sender.sendMessage("§e用法：/" + label + " bot add <球场> <red|blue> [easy|normal|hard] [数量]");
-        sender.sendMessage("§e或：/" + label + " bot remove <球场> <red|blue> [数量]");
-        sender.sendMessage("§e或：/" + label + " bot clear <球场>");
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.bot.usage.add", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.bot.usage.remove", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.bot.usage.clear", label));
     }
 
     private void handleSetup(CommandSender sender, String label, String[] args) {
@@ -332,11 +340,11 @@ public final class FootballCommand implements CommandExecutor {
             return;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§c只有玩家可以执行球场可视化设置");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.setup.playerOnly"));
             return;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e用法：/" + label + " setup <球场ID>");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.usage.setup", label));
             return;
         }
         this.sendError(sender, this.game.startOrCancelSetup(player, args[1]));
@@ -347,11 +355,11 @@ public final class FootballCommand implements CommandExecutor {
             return;
         }
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§c只有玩家可以设置球场中心");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.setcenter.playerOnly"));
             return;
         }
         if (args.length < 2) {
-            sender.sendMessage("§e用法：/" + label + " setcenter <球场ID>");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.usage.setcenter", label));
             return;
         }
         String error = this.game.setCenter(player, args[1]);
@@ -361,7 +369,8 @@ public final class FootballCommand implements CommandExecutor {
         }
         ArenaMatch match = this.game.match(args[1]);
         String name = match == null ? args[1] : match.getArena().getName();
-        sender.sendMessage("§a球场 " + name + " 中心已设置为当前位置（世界：" + player.getLevel().getName() + "）");
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.setcenter.done",
+                name, player.getLevel().getName()));
     }
 
     private void handleMode(CommandSender sender, String label, String[] args) {
@@ -369,26 +378,27 @@ public final class FootballCommand implements CommandExecutor {
             return;
         }
         if (args.length < 3) {
-            sender.sendMessage("§e用法：/" + label + " mode <球场> <kick|hand>");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.usage.mode", label));
             return;
         }
         BallMode mode = BallMode.parse(args[2]);
         if (mode == null) {
-            sender.sendMessage("§c未知玩法模式：" + args[2] + "（可用：kick / hand）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.error.unknownMode", args[2]));
             return;
         }
         ArenaMatch match = this.game.match(args[1]);
         if (match == null) {
-            sender.sendMessage("§c找不到球场：" + args[1] + "（" + this.game.arenaHint() + "）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.arena.error.notFound",
+                    args[1], this.game.arenaHint(I18n.lang(sender))));
             return;
         }
-        String error = this.game.setMode(match.getArena().getId(), mode);
+        String error = this.game.setMode(I18n.lang(sender), match.getArena().getId(), mode);
         if (error != null) {
             sender.sendMessage(error);
             return;
         }
-        sender.sendMessage("§a球场 " + match.getArena().getName() + " 的玩法模式已切换为 "
-                + mode.getDisplayName());
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.mode.done",
+                match.getArena().getName(), mode));
     }
 
     private void handleTest(CommandSender sender, String label, String[] args) {
@@ -401,14 +411,14 @@ public final class FootballCommand implements CommandExecutor {
         }
         int seconds = args.length >= 3 ? this.parseCount(args[2]) : 60;
         if (seconds <= 0) {
-            sender.sendMessage("§c测试时长必须是正整数（秒）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.error.positiveSeconds"));
             return;
         }
-        String error = match.startBotTest(seconds);
+        Text error = match.startBotTest(seconds);
         if (error != null) {
-            sender.sendMessage(error);
+            this.sendError(sender, error);
         } else {
-            sender.sendMessage("§a机器人测试比赛已开始（" + seconds + " 秒）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.test.started", seconds));
         }
     }
 
@@ -416,22 +426,23 @@ public final class FootballCommand implements CommandExecutor {
         if (!this.requireAdmin(sender)) {
             return;
         }
-        String error = this.game.reload();
+        String error = this.game.reload(I18n.lang(sender));
         if (error != null) {
             sender.sendMessage(error);
         } else {
-            sender.sendMessage("§aMineFootball 配置已重新加载");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.reload.done"));
         }
     }
 
     private ArenaMatch resolveArena(CommandSender sender, String label, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage("§e用法：/" + label + " " + args[0] + " <球场>");
+            sender.sendMessage(I18n.tr(sender, "minefootball.command.usage.arenaSub", label, args[0]));
             return null;
         }
         ArenaMatch match = this.game.match(args[1]);
         if (match == null) {
-            sender.sendMessage("§c找不到球场：" + args[1] + "（" + this.game.arenaHint() + "）");
+            sender.sendMessage(I18n.tr(sender, "minefootball.arena.error.notFound",
+                    args[1], this.game.arenaHint(I18n.lang(sender))));
         }
         return match;
     }
@@ -440,13 +451,13 @@ public final class FootballCommand implements CommandExecutor {
         if (sender.hasPermission("minefootball.admin")) {
             return true;
         }
-        sender.sendMessage("§c你没有权限执行此命令");
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.error.permission"));
         return false;
     }
 
     private boolean rejectDuringSetup(CommandSender sender) {
         if (this.game.getSetup() != null) {
-            sender.sendMessage("§c管理员正在编辑球场，请等待设置完成或取消");
+            sender.sendMessage(I18n.tr(sender, "minefootball.setup.error.wait"));
             return true;
         }
         return false;
@@ -458,24 +469,30 @@ public final class FootballCommand implements CommandExecutor {
         }
     }
 
+    private void sendError(CommandSender sender, Text error) {
+        if (error != null) {
+            sender.sendMessage(I18n.tr(sender, error));
+        }
+    }
+
     private void sendHelp(CommandSender sender, String label) {
-        sender.sendMessage("§e===== 足球游戏指令 =====");
-        sender.sendMessage("§f/" + label + " arenas §7- 查看所有球场与状态");
-        sender.sendMessage("§f/" + label + " join [球场] [red|blue] §7- 加入球场队伍，省略球场或队伍时随机（每队最多 "
-                + ArenaMatch.MAX_TEAM_SIZE + " 人，满员后自动倒计时开始）");
-        sender.sendMessage("§f/" + label + " leave §7- 离开当前球场队伍");
-        sender.sendMessage("§f/" + label + " list <球场> §7- 查看该球场两队成员");
-        sender.sendMessage("§f/" + label + " status <球场> §7- 查看该球场状态与比分");
-        sender.sendMessage("§f/" + label + " start <球场> §7- 开始该球场比赛（管理员）");
-        sender.sendMessage("§f/" + label + " stop <球场> §7- 终止该球场比赛（管理员）");
-        sender.sendMessage("§f/" + label + " bot add <球场> <red|blue> [easy|normal|hard] [数量] §7- 添加机器人（管理员）");
-        sender.sendMessage("§f/" + label + " bot remove <球场> <red|blue> [数量] §7- 移除机器人（管理员）");
-        sender.sendMessage("§f/" + label + " bot clear <球场> §7- 清除该球场所有机器人（管理员）");
-        sender.sendMessage("§f/" + label + " setup <球场ID> §7- 可视化创建/编辑球场区域（管理员）");
-        sender.sendMessage("§f/" + label + " setcenter <球场ID> §7- 将球场中心设为当前位置（管理员）");
-        sender.sendMessage("§f/" + label + " mode <球场> <kick|hand> §7- 切换球场玩法模式（管理员）");
-        sender.sendMessage("§f/" + label + " test <球场> [秒数] §7- 开始机器人对打测试（管理员）");
-        sender.sendMessage("§f/" + label + " reload §7- 重载配置（管理员）");
-        sender.sendMessage("§7<球场> 可填写球场 ID 或配置中的显示名称");
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.title"));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.arenas", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.join",
+                label, ArenaMatch.MAX_TEAM_SIZE));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.leave", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.list", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.status", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.start", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.stop", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.botAdd", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.botRemove", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.botClear", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.setup", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.setcenter", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.mode", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.test", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.reload", label));
+        sender.sendMessage(I18n.tr(sender, "minefootball.command.help.arenaNote"));
     }
 }

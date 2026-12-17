@@ -2,6 +2,7 @@ package cn.lanink.minefootball.game.match;
 import cn.lanink.minefootball.game.Team;
 
 import cn.nukkit.level.Level;
+import cn.nukkit.lang.LangCode;
 import cn.nukkit.level.Location;
 import cn.nukkit.math.AxisAlignedBB;
 import cn.nukkit.math.Vector3;
@@ -32,5 +33,5 @@ public interface MatchParticipant {
 
     void teleport(Location location);
 
-    String rosterLabel();
+    String rosterLabel(LangCode lang);
 }
