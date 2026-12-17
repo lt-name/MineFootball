@@ -1,0 +1,22 @@
+name: MineFootball
+main: cn.lanink.minefootball.MineFootball
+version: "1.0.0"
+api: ["1.1.0"]
+load: POSTWORLD
+authors: ["LT_Name"]
+description: "MineFootball plugin"
+
+commands:
+  football:
+    description: "足球游戏主命令"
+    usage: "/football help"
+    aliases: ["fb"]
+    permission: minefootball.command
+
+permissions:
+  minefootball.command:
+    description: "使用足球游戏基础命令"
+    default: true
+  minefootball.admin:
+    description: "管理足球比赛与场地"
+    default: op

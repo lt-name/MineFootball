@@ -1,0 +1,24 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.minefootball_goal": {
+      "arrays": {
+        "textures": {
+          "array.team_skins": [
+            "texture.red",
+            "texture.blue"
+          ]
+        }
+      },
+      "geometry": "geometry.default",
+      "materials": [
+        {
+          "*": "material.default"
+        }
+      ],
+      "textures": [
+        "array.team_skins[query.property('minefootball:goal_team')]"
+      ]
+    }
+  }
+}

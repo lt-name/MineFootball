@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "minefootball:goal",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "red": "textures/entity/goal",
+        "blue": "textures/entity/goal_blue"
+      },
+      "geometry": {
+        "default": "geometry.minefootball_goal"
+      },
+      "render_controllers": [
+        "controller.render.minefootball_goal"
+      ],
+      "animations": {
+        "scale": "animation.minefootball_goal.scale"
+      },
+      "scripts": {
+        "animate": [
+          "scale"
+        ]
+      }
+    }
+  }
+}

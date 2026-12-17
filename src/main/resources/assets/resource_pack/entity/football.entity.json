@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "minefootball:football",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/football"
+      },
+      "geometry": {
+        "default": "geometry.minefootball_football"
+      },
+      "render_controllers": [
+        "controller.render.minefootball_football"
+      ],
+      "animations": {
+        "roll": "animation.minefootball_football.roll"
+      },
+      "scripts": {
+        "animate": [
+          "roll"
+        ]
+      }
+    }
+  }
+}

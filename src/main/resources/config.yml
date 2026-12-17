@@ -1,0 +1,102 @@
+# MineFootball 配置文件
+#
+# 默认配置对应随项目提供的地图 map/football_park：
+# 把 map/football_park 放到服务端 worlds/ 目录，再安装本插件即可直接使用。
+# 地图内共有 4 个球场，位于同一世界 football_park：
+#   main     主球场    中心 (0.5, 64, 0.5)      160×104 长轴 X
+#   park     公园球场  中心 (158.5, 64, 0.5)    120×76  长轴 Z
+#   training 训练球场  中心 (0.5, 64, 126.5)    100×60  长轴 X
+#   court    街角球场  中心 (158.5, 64, 126.5)  80×48   长轴 Z
+#
+# 可配置多个球场：键名（如 main）是球场 ID，指令里用它指定球场；
+# name 是显示名称，可留空（默认显示 ID）。
+# mode 为玩法模式：kick = 踢球模式（默认），hand = 手打模式
+#   手打模式：足球放大到与玩家同高，左键攻击足球击球，球撞墙会反弹
+# 可用 /football setup <ID> 在游戏内可视化创建或编辑球场参数。
+# 可用 /football mode <球场> <kick|hand> 切换已有球场的玩法模式。
+arenas:
+  main:
+    name: "主球场"
+    mode: "kick"
+    # 球场所在世界（使用 /football setcenter 或 setup 时会自动更新）
+    world: "football_park"
+    # 球场中心点（中圈开球点，y 为地面高度）
+    center:
+      x: 0.5
+      y: 64.0
+      z: 0.5
+    # 球场长轴方向：x 或 z（两个球门沿该轴分布在中心点两侧）
+    axis: "x"
+    # 两个球门线之间的距离（格）
+    length: 160
+    # 球场宽度（格）
+    width: 104
+    # 球门宽度（格），球门模型会按该值缩放，默认 7（设置时可在“球门尺寸”步骤调整）
+    goal-width: 7
+    # 球门高度（格），球门模型会按该值缩放，默认 3
+    goal-height: 3
+
+  park:
+    name: "公园球场"
+    mode: "kick"
+    world: "football_park"
+    center:
+      x: 158.5
+      y: 64.0
+      z: 0.5
+    axis: "z"
+    length: 120
+    width: 76
+    goal-width: 7
+    goal-height: 3
+
+  training:
+    name: "训练球场"
+    mode: "kick"
+    world: "football_park"
+    center:
+      x: 0.5
+      y: 64.0
+      z: 126.5
+    axis: "x"
+    length: 100
+    width: 60
+    goal-width: 7
+    goal-height: 3
+
+  court:
+    name: "街角球场"
+    mode: "kick"
+    world: "football_park"
+    center:
+      x: 158.5
+      y: 64.0
+      z: 126.5
+    axis: "z"
+    length: 80
+    width: 48
+    goal-width: 7
+    goal-height: 3
+
+  # 以下两项由 /football setup 可视化设置自动写入；留空时按 center 和长宽自动计算
+  # 球门位置（球门开口中心的地面坐标）
+  # goals:
+  #   - {x: 20.5, y: 64.0, z: 0.5}
+  # 双方出生站位（可配置多处，开局和进球重置时按顺序分配）
+  # spawns:
+  #   red:
+  #     - {x: 4.5, y: 64.0, z: 0.5}
+  #   blue:
+  #     - {x: 36.5, y: 64.0, z: 0.5}
+
+match:
+  # 每场比赛时长（秒），0 表示不限时
+  duration-seconds: 300
+  # 先达到该进球数的一方获胜，0 表示不限制
+  score-limit: 0
+  # 进球后的开球等待时间（秒）
+  goal-pause-seconds: 3
+  # 进球后是否把玩家传送回开球位置
+  reset-players-on-goal: true
+  # 两队都满员后自动开始比赛的倒计时（秒）
+  start-countdown-seconds: 10

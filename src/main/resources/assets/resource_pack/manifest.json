@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "MineFootball 资源包",
+    "description": "MineFootball 足球、球门实体模型及贴图",
+    "uuid": "b1f4d2c0-6f0b-4a77-9a51-3f0e6f2a1d01",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      20,
+      80
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b1f4d2c0-6f0b-4a77-9a51-3f0e6f2a1d02",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

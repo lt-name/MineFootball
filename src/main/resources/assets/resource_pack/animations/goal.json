@@ -1,0 +1,17 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.minefootball_goal.scale": {
+      "loop": true,
+      "bones": {
+        "goal": {
+          "scale": [
+            "query.property('minefootball:goal_width_scale')",
+            "query.property('minefootball:goal_height_scale')",
+            1.0
+          ]
+        }
+      }
+    }
+  }
+}
